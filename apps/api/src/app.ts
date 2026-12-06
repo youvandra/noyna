@@ -1,5 +1,8 @@
 // Routes (docs/spec/api.md), mounted under /api where Caddy sends them. Every body is checked
-// against its zod schema before it leaves. POST /calls relays Your Call (relay.ts); /og (T19) comes later.
+// against its zod schema before it leaves. POST /calls relays Your Call (relay.ts). /og and /page
+// give each room its own link preview (og/).
+
+import { createHash } from "node:crypto";
 import { ops } from "@app/config/constants";
 import { sentenceFor } from "@app/core/errors";
 import * as schemas from "@app/core/schemas";
@@ -8,6 +11,9 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import type { CountryOf } from "./geo";
+import { withMeta } from "./og/page";
+import { cardPng } from "./og/render";
+import { cardFor, describe } from "./og/room";
 import * as q from "./queries";
 import type { Relayer } from "./relay";
 import { ranked, tradeLinksFor } from "./shape";
@@ -25,6 +31,10 @@ export type AppDeps = {
   relaySalt?: string | null;
   /** Country of a client address (GeoIP). Without it only a CDN country header counts. */
   countryOf?: CountryOf;
+  /** Public origin of the site, for absolute preview URLs. */
+  siteUrl?: string;
+  /** The built app's index.html, or null when there is no build on this host. */
+  indexHtml?: () => string | null;
 };
 
 const roomsQuery = z.object({
@@ -47,6 +57,8 @@ export function createApp({
   relayer = null,
   relaySalt = null,
   countryOf = () => undefined,
+  siteUrl = "http://localhost:5173",
+  indexHtml = () => null,
 }: AppDeps) {
   const app = new Hono().basePath("/api");
   const ctx = (country: string | undefined): q.Ctx => ({
@@ -93,6 +105,40 @@ export function createApp({
       ticks: z.array(schemas.tick).parse(d.ticks),
       forecasters: z.array(schemas.roomForecaster).parse(d.forecasters),
     });
+  });
+
+  // A room's share image: the question, agents vs market, the gap and the Notch (og/card.ts).
+  app.get("/og/rooms/:file", async (c) => {
+    const id = address.safeParse(c.req.param("file").replace(/\.png$/, ""));
+    if (!id.success) return c.json({ error: "Not found." }, 404);
+    const d = await q.roomDetail(ctx(undefined), id.data);
+    if (!d) return c.json({ error: "Not found." }, 404);
+    const png = cardPng(cardFor(d.room, d.posts, now()));
+    c.header("Content-Type", "image/png");
+    c.header("Cache-Control", "public, max-age=300");
+    return c.body(png as Uint8Array<ArrayBuffer>);
+  });
+
+  // index.html with a room's own preview tags, for crawlers (deploy/box/Caddyfile sends only them).
+  app.get("/page/rooms/:id", async (c) => {
+    const html = indexHtml();
+    if (!html) return c.json({ error: "Not found." }, 404);
+    c.header("Cache-Control", "public, max-age=60");
+    const id = address.safeParse(c.req.param("id"));
+    const d = id.success ? await q.roomDetail(ctx(undefined), id.data) : null;
+    if (!d) return c.html(html);
+    const card = cardFor(d.room, d.posts, now());
+    // The image URL changes with the card, so a crawler that caches images still sees the update.
+    const v = createHash("sha256").update(JSON.stringify(card)).digest("hex").slice(0, 10);
+    return c.html(
+      withMeta(html, {
+        title: `${card.title} · Noyna`,
+        description: describe(card),
+        url: `${siteUrl}/app/rooms/${d.room.address}`,
+        image: `${siteUrl}/api/og/rooms/${d.room.address}.png?v=${v}`,
+        imageAlt: `${card.title}: ${describe(card)}`,
+      }),
+    );
   });
 
   app.get("/rooms/:id/stream", async (c) => {

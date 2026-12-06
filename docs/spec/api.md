@@ -14,7 +14,8 @@
 | GET | `/scoreboard?kind=house\|user&window=7d\|all` | `{ rows: ForecasterStats[] }` | users ranked only from 20 scored rooms |
 | GET | `/stats` | `Stats` | every number on site, README and video comes from here |
 | POST | `/calls` | `{ signature }` or `{ error, code }` | relayer, see below |
-| GET | `/og/:kind/:id.png` | image | landing, scoreboard, forecaster |
+| GET | `/og/rooms/:id.png` | PNG, 1200×630 | a room's share image: the question, agents vs market, the gap and the Notch. Cached 5 min |
+| GET | `/page/rooms/:id` | HTML | the site's `index.html` with the room's preview tags (title, line, image). Caddy sends only crawlers here; people get the static file |
 
 ### `POST /calls`
 
