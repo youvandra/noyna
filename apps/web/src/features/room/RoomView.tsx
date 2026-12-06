@@ -380,7 +380,10 @@ function About({ room: r }: { room: Room }) {
         {copy.room.aboutLine}
       </p>
       <p>
-        <Link to="/app/method" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+        <Link
+          to="/docs/how-scores-work"
+          className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+        >
           {copy.methodology}
         </Link>
       </p>

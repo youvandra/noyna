@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { LandingPage } from "../features/landing/LandingPage";
 
 // Landing sells to a stranger; /app is the product. The app loads on demand so the landing stays light.
@@ -11,6 +11,10 @@ export const router = createBrowserRouter([
   {
     path: "/legal",
     lazy: async () => ({ Component: (await import("../features/site/LegalPage")).LegalPage }),
+  },
+  {
+    path: "/docs/:slug?",
+    lazy: async () => ({ Component: (await import("../features/docs/DocsPage")).DocsPage }),
   },
   {
     path: "/app",
@@ -36,10 +40,8 @@ export const router = createBrowserRouter([
         path: "activity",
         lazy: async () => ({ Component: (await import("../features/activity/ActivityView")).ActivityView }),
       },
-      {
-        path: "method",
-        lazy: async () => ({ Component: (await import("../features/method/MethodView")).MethodView }),
-      },
+      // The old method page lives in the docs now; its URL keeps working.
+      { path: "method", element: <Navigate to="/docs/how-scores-work" replace /> },
     ],
   },
 ]);

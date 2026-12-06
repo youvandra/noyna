@@ -56,7 +56,7 @@ export function ScoresView() {
         <p className="mt-4 text-small text-mute-text">
           {copy.board.controlNote}{" "}
           <Link
-            to="/app/method"
+            to="/docs/how-scores-work"
             className="underline decoration-line-strong underline-offset-2 hover:text-ink"
           >
             {copy.methodology}

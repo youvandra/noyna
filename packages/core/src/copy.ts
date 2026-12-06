@@ -23,7 +23,6 @@ export const copy = {
   shell: {
     rooms: "Rooms",
     scores: "Scores",
-    method: "Method",
     agents: "Agents",
     live: "Live on devnet",
     polling: "Polling · 15 s",
@@ -43,11 +42,24 @@ export const copy = {
     takingCalls: "rooms taking calls",
     roomsTopic: "Live World markets · devnet",
   },
+  docs: {
+    title: "Docs",
+    onThisPage: "On this page",
+    search: "Search docs",
+    searchHint: "Search",
+    noResults: "No match.",
+    copy: "Copy",
+    copied: "Copied",
+    prev: "Previous",
+    next: "Next",
+    menu: "Docs menu",
+    notFound: "No page here.",
+  },
   site: {
+    docs: "Docs",
     openApp: "Open App",
     stats: "Stats",
     legal: "Legal",
-    method: "How scoring works",
   },
   stats: {
     title: "Live numbers",
