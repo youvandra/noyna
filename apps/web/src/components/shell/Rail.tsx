@@ -9,7 +9,7 @@ const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
   { to: "/app", label: copy.shell.rooms, icon: House, end: true },
   { to: "/app/scores", label: copy.shell.scores, icon: ChartNoAxesColumn },
   { to: "/app/activity", label: copy.notes.activity, icon: Bell },
-  { to: "/app/method", label: copy.shell.method, icon: BookOpen },
+  { to: "/docs", label: copy.site.docs, icon: BookOpen },
 ];
 
 /** Unread notes: a persimmon count on the Activity item, nothing at zero. */
