@@ -72,8 +72,8 @@ type Api = {
   result: IPriceLine | null;
   palette: ReturnType<typeof readPalette>;
   fit: { min: number; max: number };
-  /** The span we last set; a different one means the reader zoomed or panned. */
-  expected: { from: number; to: number } | null;
+  /** When the reader last scrolled, dragged or pinched the chart (performance.now()). */
+  lastInput: number;
 };
 
 export function RoomChart(props: {
@@ -204,7 +204,17 @@ export function RoomChart(props: {
     const calls = new CallsLayer(p);
     market.attachPrimitive(stages);
     market.attachPrimitive(calls);
-    const a: Api = { chart, market, agents, calls, stages, result: null, palette: p, fit, expected: null };
+    const a: Api = {
+      chart,
+      market,
+      agents,
+      calls,
+      stages,
+      result: null,
+      palette: p,
+      fit,
+      lastInput: -Infinity,
+    };
     api.current = a;
 
     const value = (param: MouseEventParams<Time>, s: ISeriesApi<"Area"> | ISeriesApi<"Line">) => {
@@ -230,14 +240,17 @@ export function RoomChart(props: {
       const m = calls.nearest(param.point.x, param.point.y, 16);
       if (m) pick.current?.(m.key);
     };
-    // The reader moved the view away from the span we set: stop following until asked.
+    // The reader zoomed or panned: stop following until asked. Only a range change right after
+    // their own wheel, drag or pinch counts. Comparing against the span we set does not work: on a
+    // live room the chart clamps the visible range to the last data point, short of that span.
+    const input = (e: Event) => {
+      if (e.type === "pointermove" && !(e as PointerEvent).buttons) return;
+      a.lastInput = performance.now();
+    };
+    const kinds = ["wheel", "pointermove", "touchmove"] as const;
+    for (const k of kinds) el.addEventListener(k, input, { passive: true, capture: true });
     const onRange = () => {
-      const v = chart.timeScale().getVisibleRange();
-      const e = a.expected;
-      if (!v || !e) return;
-      const slack = 45;
-      if (Math.abs((v.from as number) - e.from) > slack || Math.abs((v.to as number) - e.to) > slack)
-        setFollow(false);
+      if (performance.now() - a.lastInput < 400) setFollow(false);
     };
     chart.subscribeCrosshairMove(onMove);
     chart.subscribeClick(onClick);
@@ -246,6 +259,7 @@ export function RoomChart(props: {
       chart.unsubscribeCrosshairMove(onMove);
       chart.unsubscribeClick(onClick);
       chart.timeScale().unsubscribeVisibleTimeRangeChange(onRange);
+      for (const k of kinds) el.removeEventListener(k, input, { capture: true });
       api.current = null;
       chart.remove();
     };
@@ -287,7 +301,6 @@ export function RoomChart(props: {
             title: outcome >= 5000 ? copy.room.resolvedYes : copy.room.resolvedNo,
           });
     if (follow) {
-      a.expected = span;
       a.chart.timeScale().setVisibleRange({ from: span.from as UTCTimestamp, to: span.to as UTCTimestamp });
     }
   }, [ticks, posts, until, from, r, range, follow, full, marks, outcome]);
