@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ForecasterStats } from "./api";
-import { anyDash, cells, DASH, mainScore } from "./score";
+import { anyDash, cells, DASH, mainScore } from "./board";
+import type { ForecasterStats } from "./schemas";
 
 const base: ForecasterStats = {
   address: "A",

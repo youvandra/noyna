@@ -4,15 +4,19 @@
 
 import { createHash } from "node:crypto";
 import { ops } from "@app/config/constants";
+import { cells } from "@app/core/board";
+import { copy } from "@app/core/copy";
 import { sentenceFor } from "@app/core/errors";
+import { shortId } from "@app/core/format";
 import * as schemas from "@app/core/schemas";
 import type { Db, LiveEvent } from "@app/db";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import type { CountryOf } from "./geo";
-import { withMeta } from "./og/page";
-import { cardPng } from "./og/render";
+import { type Meta, withMeta } from "./og/page";
+import { boardSvg, profileSvg } from "./og/people";
+import { cardPng, svgPng } from "./og/render";
 import { cardFor, describe } from "./og/room";
 import * as q from "./queries";
 import type { Relayer } from "./relay";
@@ -119,26 +123,80 @@ export function createApp({
     return c.body(png as Uint8Array<ArrayBuffer>);
   });
 
-  // index.html with a room's own preview tags, for crawlers (deploy/box/Caddyfile sends only them).
-  app.get("/page/rooms/:id", async (c) => {
+  // A forecaster's share image and the scoreboard's (og/people.ts).
+  const png = (c: Context, b: Uint8Array) => {
+    c.header("Content-Type", "image/png");
+    c.header("Cache-Control", "public, max-age=300");
+    return c.body(b as Uint8Array<ArrayBuffer>);
+  };
+  app.get("/og/forecasters/:file", async (c) => {
+    const id = address.safeParse(c.req.param("file").replace(/\.png$/, ""));
+    if (!id.success) return c.json({ error: "Not found." }, 404);
+    const d = await q.forecasterDetail(ctx(undefined), id.data);
+    if (!d) return c.json({ error: "Not found." }, 404);
+    return png(
+      c,
+      svgPng(`f:${JSON.stringify(d.forecaster)}`, () => profileSvg(d.forecaster)),
+    );
+  });
+  app.get("/og/scores.png", async (c) => {
+    const rows = await q.scoreboardRows(db, "house", null, ranked);
+    return png(
+      c,
+      svgPng(`s:${JSON.stringify(rows)}`, () => boardSvg(rows)),
+    );
+  });
+
+  // index.html with a page's own preview tags, for crawlers (deploy/box/Caddyfile sends only them).
+  // The image URL carries a hash of what it shows, so a crawler that caches images sees updates.
+  const stamp = (x: unknown) => createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 10);
+  const page = (c: Context, meta: Meta | null) => {
     const html = indexHtml();
     if (!html) return c.json({ error: "Not found." }, 404);
     c.header("Cache-Control", "public, max-age=60");
+    return c.html(meta ? withMeta(html, meta) : html);
+  };
+  app.get("/page/rooms/:id", async (c) => {
     const id = address.safeParse(c.req.param("id"));
     const d = id.success ? await q.roomDetail(ctx(undefined), id.data) : null;
-    if (!d) return c.html(html);
+    if (!d) return page(c, null);
     const card = cardFor(d.room, d.posts, now());
-    // The image URL changes with the card, so a crawler that caches images still sees the update.
-    const v = createHash("sha256").update(JSON.stringify(card)).digest("hex").slice(0, 10);
-    return c.html(
-      withMeta(html, {
-        title: `${card.title} · Noyna`,
-        description: describe(card),
-        url: `${siteUrl}/app/rooms/${d.room.address}`,
-        image: `${siteUrl}/api/og/rooms/${d.room.address}.png?v=${v}`,
-        imageAlt: `${card.title}: ${describe(card)}`,
-      }),
-    );
+    return page(c, {
+      title: `${card.title} · Noyna`,
+      description: describe(card),
+      url: `${siteUrl}/app/rooms/${d.room.address}`,
+      image: `${siteUrl}/api/og/rooms/${d.room.address}.png?v=${stamp(card)}`,
+      imageAlt: `${card.title}: ${describe(card)}`,
+    });
+  });
+  app.get("/page/agents/:id", async (c) => {
+    const id = address.safeParse(c.req.param("id"));
+    const d = id.success ? await q.forecasterDetail(ctx(undefined), id.data) : null;
+    if (!d) return page(c, null);
+    const f = d.forecaster;
+    const name = f.name ?? shortId(f.authority);
+    const line = `${copy.score.main} ${cells.total(f)} · ${cells.record(f)} · ${copy.board.control} ${cells.control(f)}`;
+    return page(c, {
+      title: `${name} · Noyna`,
+      description: line,
+      url: `${siteUrl}/app/agents/${c.req.param("id")}`,
+      image: `${siteUrl}/api/og/forecasters/${f.address}.png?v=${stamp(f)}`,
+      imageAlt: `${name}: ${line}`,
+    });
+  });
+  app.get("/page/scores", async (c) => {
+    const rows = await q.scoreboardRows(db, "house", null, ranked);
+    const line = rows
+      .slice(0, 4)
+      .map((f) => `${f.name ?? shortId(f.authority)} ${cells.total(f)}`)
+      .join(" · ");
+    return page(c, {
+      title: `${copy.shell.scores} · Noyna`,
+      description: `${copy.board.topic}. ${line}`,
+      url: `${siteUrl}/app/scores`,
+      image: `${siteUrl}/api/og/scores.png?v=${stamp(rows)}`,
+      imageAlt: `${copy.shell.scores}: ${line}`,
+    });
   });
 
   app.get("/rooms/:id/stream", async (c) => {

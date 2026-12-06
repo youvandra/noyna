@@ -1,5 +1,5 @@
-import { copy, points, pointsRange, rightOf } from "@app/core/copy";
-import type { ForecasterStats } from "./api";
+import { copy, points, pointsRange, rightOf } from "./copy";
+import type { ForecasterStats } from "./schemas";
 
 // One score format for the scoreboard, the profile and the side panel (KONSEP §3.2): a number only
 // when there is something to judge, "—" otherwise, explained once per page by copy.board.dash.

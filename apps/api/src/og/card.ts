@@ -8,7 +8,7 @@ const W = 1200;
 const H = 630;
 
 // tokens.css, as sRGB: the image has no stylesheet.
-const c = {
+export const c = {
   paper: "rgb(251,250,247)",
   line: "rgb(216,211,201)",
   ink: "rgb(23,22,26)",
@@ -34,16 +34,25 @@ export type Card = {
   control: boolean;
 };
 
-const X = 72;
-const RIGHT = W - 72;
+export const X = 72;
+export const RIGHT = W - 72;
+
+/** The wordmark top left and a short state top right, the same on every card. */
+export function header(state: string): string {
+  return [
+    `<rect x="${X}" y="56" width="44" height="44" rx="11" fill="${c.ink}"/>`,
+    line("serif", "n", X + 13, 86, 32, c.paper),
+    line("semibold", "Noyna", X + 58, 88, 28, c.ink),
+    line("mono", state, RIGHT, 86, 22, c.soft, "end"),
+  ].join("");
+}
+
+export const frame = (parts: string[]) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${c.paper}"/>${parts.join("")}</svg>`;
 
 export function cardSvg(k: Card): string {
   const parts: string[] = [];
-  // Brand
-  parts.push(`<rect x="${X}" y="56" width="44" height="44" rx="11" fill="${c.ink}"/>`);
-  parts.push(line("serif", "n", X + 13, 86, 32, c.paper));
-  parts.push(line("semibold", "Noyna", X + 58, 88, 28, c.ink));
-  parts.push(line("mono", k.state, RIGHT, 86, 22, c.soft, "end"));
+  parts.push(header(k.state));
 
   // The question: one line at 56 px, or two at 48 px so the numbers below never move.
   const one = wrap("semibold", k.title, 56, RIGHT - X, 1);
@@ -107,5 +116,5 @@ export function cardSvg(k: Card): string {
     ),
   );
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${c.paper}"/>${parts.join("")}</svg>`;
+  return frame(parts);
 }

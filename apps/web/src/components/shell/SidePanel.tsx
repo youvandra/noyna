@@ -1,3 +1,4 @@
+import { mainScore } from "@app/core/board";
 import { copy } from "@app/core/copy";
 import { ChevronDown, Hash } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -5,7 +6,6 @@ import { NavLink } from "react-router";
 import { isCallable, type Room, useHouseScores, useOpenRooms } from "../../lib/api";
 import { useConnection } from "../../lib/live";
 import { useNotes } from "../../lib/notify";
-import { mainScore } from "../../lib/score";
 import { nowS, untilText } from "../../lib/time";
 import { AgentMark } from "./AgentMark";
 

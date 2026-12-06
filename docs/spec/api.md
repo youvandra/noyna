@@ -15,6 +15,8 @@
 | GET | `/stats` | `Stats` | every number on site, README and video comes from here |
 | POST | `/calls` | `{ signature }` or `{ error, code }` | relayer, see below |
 | GET | `/og/rooms/:id.png` | PNG, 1200×630 | a room's share image: the question, agents vs market, the gap and the Notch. Cached 5 min |
+| GET | `/og/forecasters/:id.png`, `/og/scores.png` | PNG, 1200×630 | a profile (main total, record, control, the 95% interval around 0) and the house scoreboard, in the scoreboard's "—" format |
+| GET | `/page/agents/:id`, `/page/scores` | HTML | as `/page/rooms/:id`, for profiles and the scoreboard |
 | GET | `/page/rooms/:id` | HTML | the site's `index.html` with the room's preview tags (title, line, image). Caddy sends only crawlers here; people get the static file |
 
 ### `POST /calls`

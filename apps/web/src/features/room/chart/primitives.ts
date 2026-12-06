@@ -1,4 +1,5 @@
 import type { Voice } from "@app/core/encoding";
+import { agentPath, ringPath } from "@app/core/marks";
 import type {
   IChartApi,
   IPrimitivePaneRenderer,
@@ -8,7 +9,6 @@ import type {
   Time,
   UTCTimestamp,
 } from "lightweight-charts";
-import { agentPath, ringPath } from "../../../components/marks";
 import type { Palette } from "./palette";
 
 type Target = Parameters<IPrimitivePaneRenderer["draw"]>[0];

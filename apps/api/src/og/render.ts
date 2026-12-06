@@ -6,11 +6,13 @@ import { type Card, cardSvg } from "./card";
 const cache = new Map<string, Uint8Array>();
 const MAX = 200;
 
-export function cardPng(card: Card): Uint8Array {
-  const key = JSON.stringify(card);
+export const cardPng = (card: Card) => svgPng(JSON.stringify(card), () => cardSvg(card));
+
+/** PNG of an SVG, cached under `key` (the data it was drawn from). */
+export function svgPng(key: string, svg: () => string): Uint8Array {
   const hit = cache.get(key);
   if (hit) return hit;
-  const png = new Resvg(cardSvg(card), { font: { loadSystemFonts: false } }).render().asPng();
+  const png = new Resvg(svg(), { font: { loadSystemFonts: false } }).render().asPng();
   if (cache.size >= MAX) cache.delete(cache.keys().next().value as string);
   cache.set(key, png);
   return png;
