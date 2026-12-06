@@ -1,6 +1,7 @@
 import { copy } from "@app/core/copy";
 import { callText, marketText, voiceOf } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
+import { agentPath, ringPath } from "@app/core/marks";
 import {
   AreaSeries,
   createChart,
@@ -17,7 +18,6 @@ import {
 import { Radio } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { agentPath, ringPath } from "../../../components/marks";
 import type { Post, Room, Tick } from "../../../lib/api";
 import { useFresh } from "../../../lib/useFresh";
 import {

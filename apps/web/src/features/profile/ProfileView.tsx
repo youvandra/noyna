@@ -1,3 +1,4 @@
+import { anyDash, cells } from "@app/core/board";
 import { copy, countOf, points } from "@app/core/copy";
 import { gapPoints, ptsText } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
@@ -12,7 +13,6 @@ import { WalletMark } from "../../components/shell/WalletMark";
 import { CellsSkeleton, RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
-import { anyDash, cells } from "../../lib/score";
 import { clock } from "../../lib/time";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on

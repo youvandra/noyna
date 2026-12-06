@@ -1,4 +1,4 @@
-import { agentPath } from "../marks";
+import { agentPath } from "@app/core/marks";
 
 // A house agent's mark, Ink on Paper Shade. Same path as its mark on the chart (components/marks).
 export function AgentMark({ name, size = 18 }: { name: string | null; size?: number }) {
