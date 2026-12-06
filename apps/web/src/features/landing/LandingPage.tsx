@@ -77,6 +77,7 @@ function Nav() {
     { to: "/app", label: copy.shell.rooms },
     { to: "/app/scores", label: copy.shell.scores },
     { to: "/stats", label: copy.site.stats },
+    { to: "/docs", label: copy.site.docs },
   ];
   return (
     <header className="mx-auto flex h-18 w-full max-w-300 items-center justify-between px-6 max-sm:px-4">

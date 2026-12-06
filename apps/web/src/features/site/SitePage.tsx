@@ -24,7 +24,7 @@ export function SitePage(props: { children: ReactNode }) {
 export function SiteFooter() {
   const links = [
     { to: "/stats", label: copy.site.stats },
-    { to: "/app/method", label: copy.site.method },
+    { to: "/docs", label: copy.site.docs },
     { to: "/legal", label: copy.site.legal },
   ];
   return (

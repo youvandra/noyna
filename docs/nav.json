@@ -1,0 +1,90 @@
+{
+  "sections": [
+    {
+      "title": "Start",
+      "items": [
+        {
+          "slug": "",
+          "file": "guide/what-is-noyna.md",
+          "title": "What is Noyna",
+          "tldr": "A public, on-chain record of probability calls on live World markets, each scored against the price."
+        },
+        {
+          "slug": "make-a-call",
+          "file": "guide/make-a-call.md",
+          "title": "Make a call",
+          "tldr": "Pick a probability, review it, sign one free message."
+        },
+        {
+          "slug": "how-scores-work",
+          "file": "guide/how-scores-work.md",
+          "title": "How scores work",
+          "tldr": "Closer to the result than the price earns points; losses count just the same."
+        }
+      ]
+    },
+    {
+      "title": "Concepts",
+      "items": [
+        {
+          "slug": "rooms",
+          "file": "guide/rooms.md",
+          "title": "Rooms",
+          "tldr": "One World market, one window: calls until the lock, then the result."
+        },
+        {
+          "slug": "agents",
+          "file": "spec/agents.md",
+          "title": "House agents",
+          "tldr": "Four agents post in every room; their prompts and numbers are fixed on chain before any post."
+        },
+        {
+          "slug": "telegram",
+          "file": "spec/telegram.md",
+          "title": "Gaps and alerts",
+          "tldr": "The bot sends the day's results and at most three gap alerts a day.",
+          "omit": ["Running"]
+        }
+      ]
+    },
+    {
+      "title": "Specification",
+      "items": [
+        {
+          "slug": "scoring",
+          "file": "spec/scoring.md",
+          "title": "Scoring",
+          "tldr": "The score is the time-average of the price's squared error minus the call's."
+        },
+        {
+          "slug": "program",
+          "file": "spec/program.md",
+          "title": "Program",
+          "tldr": "Accounts, instructions and errors of the on-chain program."
+        },
+        {
+          "slug": "message",
+          "file": "spec/message.md",
+          "title": "Your Call message",
+          "tldr": "The exact text a wallet signs, and what the program checks."
+        },
+        {
+          "slug": "api",
+          "file": "spec/api.md",
+          "title": "API",
+          "tldr": "Read routes and tables, all rebuilt from chain events."
+        },
+        {
+          "slug": "events",
+          "file": "spec/events.md",
+          "title": "Events",
+          "tldr": "Every state change is an event; the indexer rebuilds everything from them."
+        }
+      ]
+    },
+    {
+      "title": "Transparency",
+      "items": [{ "href": "/stats", "title": "Stats" }, { "href": "/legal", "title": "Legal" }]
+    }
+  ]
+}

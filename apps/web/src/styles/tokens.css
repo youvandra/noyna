@@ -216,3 +216,143 @@ html.motion-failsafe [data-reveal] {
     opacity: 0.5;
   }
 }
+
+/* Docs body (compiled markdown): reading rhythm on the same type tokens as the app. */
+.doc {
+  color: var(--color-ink-soft);
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+.doc > * + * {
+  margin-top: 1rem;
+}
+.doc h2,
+.doc h3 {
+  position: relative;
+  color: var(--color-ink);
+  font-weight: 600;
+  scroll-margin-top: 5rem;
+}
+.doc h2 {
+  margin-top: 2.75rem;
+  font-size: var(--text-title);
+  letter-spacing: -0.015em;
+}
+.doc h3 {
+  margin-top: 2rem;
+  font-size: var(--text-name);
+}
+.doc-anchor {
+  position: absolute;
+  left: -1.1em;
+  color: var(--color-mute-text);
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 150ms;
+}
+.doc h2:hover .doc-anchor,
+.doc h3:hover .doc-anchor,
+.doc-anchor:focus-visible {
+  opacity: 1;
+}
+.doc strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.doc a:not(.doc-anchor) {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 2px;
+}
+.doc a:not(.doc-anchor):hover {
+  text-decoration-color: var(--color-ink);
+}
+.doc ul,
+.doc ol {
+  padding-left: 1.25rem;
+}
+.doc ul {
+  list-style: disc;
+}
+.doc ol {
+  list-style: decimal;
+}
+.doc li + li {
+  margin-top: 0.35rem;
+}
+.doc li::marker {
+  color: var(--color-mute-text);
+}
+.doc :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-item);
+  background: var(--color-paper-shade);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+.doc-code {
+  position: relative;
+}
+.doc-code pre {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: white;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+.doc-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-item);
+  background: white;
+  color: var(--color-mute-text);
+  font-size: var(--text-meta);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.doc-code:hover .doc-copy,
+.doc-copy:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .doc-copy {
+    opacity: 1;
+  }
+}
+.doc-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: white;
+}
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+.doc th {
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-mute-text);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.doc td {
+  padding: 0.55rem 0.8rem;
+  border-top: 1px solid var(--color-rule);
+  vertical-align: top;
+}
+.doc tbody tr:first-child td {
+  border-top: 0;
+}
