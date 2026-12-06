@@ -24,6 +24,9 @@ const env = z
     RELAY_SALT: z.string().min(16).optional(),
     /** DB-IP country database (mmdb). Without it trade links stay hidden. */
     GEOIP_DB: z.string().optional(),
+    SITE_URL: z.string().url().default("http://localhost:5173"),
+    /** The built site, whose index.html gets each room's preview tags for crawlers. */
+    WEB_DIST: z.string().default(new URL("../../web/dist", import.meta.url).pathname),
   })
   .parse(process.env);
 
@@ -67,6 +70,12 @@ const app = createApp({
   relayer: relayer(),
   relaySalt: env.RELAY_SALT ?? null,
   countryOf: env.GEOIP_DB ? openGeo(env.GEOIP_DB) : undefined,
+  siteUrl: env.SITE_URL.replace(/\/$/, ""),
+  indexHtml: () => {
+    // Read on each request: a deploy rebuilds the file under a running API.
+    const path = join(env.WEB_DIST, "index.html");
+    return existsSync(path) ? readFileSync(path, "utf8") : null;
+  },
 });
 Bun.serve({ port: env.PORT, hostname: env.HOST, fetch: app.fetch, idleTimeout: 0 });
 console.log(new Date().toISOString(), `api on http://${env.HOST}:${env.PORT}/api`);

@@ -20,6 +20,18 @@ __HOST__ {
 		}
 	}
 
+	# Link previews: a crawler opening a room gets index.html with that room's own title,
+	# line and share image from the API (/api/page, /api/og). People get the plain file below,
+	# so the app never depends on the API to load.
+	@preview {
+		path_regexp room ^/app/rooms/([1-9A-HJ-NP-Za-km-z]{32,44})$
+		header_regexp User-Agent (?i)(bot|crawl|spider|facebookexternalhit|slack|discord|telegram|whatsapp|twitter|linkedin|preview|embed|skype|vkshare|pinterest)
+	}
+	handle @preview {
+		rewrite * /api/page/rooms/{re.room.1}
+		reverse_proxy 127.0.0.1:8787
+	}
+
 	# The site: built files, hashed assets cached for a year.
 	handle {
 		root * /opt/noyna/apps/web/dist
