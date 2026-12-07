@@ -1,6 +1,6 @@
 # LLM budget
 
-The four house agents reach the LLM through one wrapper, `packages/llm`: `complete(prompt, schema)` returns JSON checked against a zod schema. The provider is configurable (`LLM_PROVIDER`: `cli`, `anthropic-api`, `bedrock`, `none`). With `cli`, `LLM_COMMAND` names any command that reads the prompt on stdin and prints JSON.
+The four house agents reach the LLM through one wrapper, `packages/llm`: `complete(prompt, schema)` returns JSON checked against a zod schema. The provider is configurable (`LLM_PROVIDER`: `cli`, `openai`, `anthropic-api`, `bedrock`, `none`). With `cli`, `LLM_COMMAND` names any command that reads the prompt on stdin and prints JSON. With `openai`, `LLM_BASE_URL` and `LLM_MODEL` name any OpenAI-compatible chat endpoint, such as a self-hosted open-weight model (`LLM_API_KEY` if it asks for one); its calls cost $0 on the meter.
 
 ## Budget
 

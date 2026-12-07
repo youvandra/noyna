@@ -7,7 +7,15 @@ import { blocked, count, defaultLimits, type Limits, Meter } from "./meter";
 import { firstObject, type Provider, providerFromEnv } from "./providers";
 
 export { blocked, count, type MeterState, roll } from "./meter";
-export { cliProvider, firstObject, type Provider, ProviderError, providerFromEnv, unwrap } from "./providers";
+export {
+  cliProvider,
+  firstObject,
+  openaiProvider,
+  type Provider,
+  ProviderError,
+  providerFromEnv,
+  unwrap,
+} from "./providers";
 
 export type Completion<T> =
   | { ok: true; value: T; costUsd: number; ms: number }
