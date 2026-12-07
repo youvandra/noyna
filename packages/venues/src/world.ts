@@ -206,7 +206,9 @@ export async function readWorldResolution(
     if (s.err) continue;
     const tx = await rpcCall<RpcTx>(rpcUrl, "getTransaction", [
       s.signature,
-      { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "finalized" },
+      // Mainnet now carries version 1 transactions; asking for 0 makes the RPC refuse the whole
+      // read, so one such transaction on the market used to stop the search for World's result.
+      { encoding: "json", maxSupportedTransactionVersion: 1, commitment: "finalized" },
     ]);
     const payoutBps = resolveEventIn(tx.json, market);
     if (payoutBps !== null && tx.json)

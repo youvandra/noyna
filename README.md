@@ -37,6 +37,8 @@ bun run --filter @app/services resolver                      # every 30 s: World
 bun run --filter @app/services crank                         # every 30 s: finalize, score, return rent
 ```
 
+A room World never resolves stays Closed. Six hours after its close the admin can void it from their own machine (the admin key never goes on the box): `bun run void-room <room>` runs the program's checks and sends nothing; add `--send` to send `void_room`.
+
 Every service takes `--once` (one round) and `--minutes N`, and pauses while `DATA_DIR/<service>.paused` exists. Each round reads the chain first, so running one twice, or restarting it, never repeats a step.
 
 Room prices: the mid of the mirrored Kalshi contract for game rooms, and a fair value from spot for crypto Up rooms. Set `PYTH_API_KEY` (a Pyth Hermes key, sent as a bearer token) to take spot and the window open from Pyth; without it they come from Coinbase Exchange. Every quote is archived as `DATA_DIR/archive/<room>/<sha256>.json`; that sha256 is the tick's `source_hash` on chain, so each tick finds its quote from the chain alone. The resolver saves the World market account it read as `DATA_DIR/archive/<room>/<sha256>.bin`; that sha256 is the room's `snapshot_hash`. World closes a market account a minute or two after it resolves; when the account is already gone, the resolver takes the outcome from World's resolve transaction and archives that response as `<sha256>.json` instead.
