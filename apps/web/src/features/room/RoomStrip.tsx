@@ -13,6 +13,8 @@ import { agoText, gapPts, gapText } from "./series";
 export function RoomStrip(props: {
   room: Room;
   agentsBps: number | null;
+  /** When the latest house call was made. */
+  agentsTs: number | null;
   scoredPosts: number | null;
   now: number;
   /** The moment under the chart's crosshair: the strip reads out that moment instead of now. */
@@ -25,6 +27,11 @@ export function RoomStrip(props: {
   const age = now - r.marketPriceTs;
   const live = r.status === "open" && now < r.closeTs;
   const stale = live && age > roomPage.staleAfterS;
+  // The agents' line holds flat between calls; past a while that reads as live when it is not.
+  const quiet =
+    !at && live && props.agentsTs !== null && now - props.agentsTs > roomPage.agentsQuietAfterS
+      ? props.agentsTs
+      : null;
   const gap = agentsBps === null || marketBps === null ? null : gapPts(agentsBps, marketBps);
 
   return (
@@ -35,6 +42,11 @@ export function RoomStrip(props: {
         ) : (
           <Value kind="call" bps={agentsBps} />
         )}
+        {quiet !== null ? (
+          <span className="ml-1.5 font-sans text-meta font-normal text-mute-text">
+            {copy.room.lastAgentCall(agoText(now - quiet))}
+          </span>
+        ) : null}
       </Figure>
       <Figure label={copy.room.market} swatch={<Swatch kind="market" />}>
         {marketBps === null ? (

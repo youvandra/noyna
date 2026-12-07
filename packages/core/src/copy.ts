@@ -137,6 +137,8 @@ export const copy = {
     unprovenHint: "Fewer than 30 scored agent calls so far",
     updated: "Updated",
     paused: "Paused",
+    /** Next to the agents' figure when no agent has called for a while: "last call 12 min ago". */
+    lastAgentCall: (ago: string) => `last call ${ago} ago`,
     noAgentCall: "No agent call yet",
     noCall: "no call",
     scoredWindow: "Scored window",

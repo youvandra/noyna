@@ -65,6 +65,8 @@ export const roomPage = {
   gapProvenPosts: 30,
   /** A price older than this reads "Paused" (the program refuses calls past maxStaleS). */
   staleAfterS: 120,
+  /** With no house call for this long in an open room, the agents' figure says when the last was. */
+  agentsQuietAfterS: 600,
 } as const;
 
 export const scoreboard = {

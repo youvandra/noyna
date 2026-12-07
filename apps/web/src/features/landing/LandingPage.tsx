@@ -25,7 +25,7 @@ import { useNow } from "../../lib/useNow";
 import { byGap } from "../home/order";
 import { RoomChart } from "../room/chart/RoomChart";
 import { RoomStrip } from "../room/RoomStrip";
-import { agentsNow } from "../room/series";
+import { agentsNow, lastAgentTs } from "../room/series";
 import { SiteFooter } from "../site/SitePage";
 import { pickShown } from "./pick";
 
@@ -143,6 +143,7 @@ function LiveRoom(props: { address: string; now: number }) {
               <RoomStrip
                 room={r}
                 agentsBps={agentsBps}
+                agentsTs={lastAgentTs(posts)}
                 scoredPosts={stats.data?.housePostsScored ?? null}
                 now={props.now}
                 at={at}
