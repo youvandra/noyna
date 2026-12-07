@@ -43,7 +43,7 @@ export function SidePanel(props: { collapsed?: boolean; onToggle?: () => void; o
 
       <Nav onNavigate={props.onNavigate} />
 
-      <div className="-mx-2.5 mt-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2.5">
+      <div className="relative -mx-2.5 mt-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2.5">
         <Agents onNavigate={props.onNavigate} />
         <ResultsSoon onNavigate={props.onNavigate} />
       </div>
