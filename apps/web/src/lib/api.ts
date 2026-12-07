@@ -57,11 +57,14 @@ const profile = z.object({
   posts: z.array(post).default([]),
 });
 
+export const getForecaster = (id: string) => get(`/forecasters/${id}`, profile);
+export type Profile = z.infer<typeof profile>;
+
 /** A forecaster by its address or its wallet (authority). */
 export function useForecaster(id: string) {
   return useQuery({
     queryKey: ["forecaster", id],
-    queryFn: () => get(`/forecasters/${id}`, profile),
+    queryFn: () => getForecaster(id),
     refetchInterval: 30_000,
     retry: (n, e) => n < 2 && !String(e).includes(" 404"),
   });

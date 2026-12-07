@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Room } from "./api";
-import { diffRooms, gapEvent } from "./notify";
+import { agentCallEvent, diffRooms, gapEvent } from "./notify";
 
 const A = "AF5wf7NTfk8CWTtafdbCwrfi2DrNgabpdtLK1tUMJdaK";
 const room = (over: Partial<Room> = {}): Room =>
@@ -56,5 +56,35 @@ describe("diffRooms", () => {
     };
     expect(gapEvent(r, 120)).toMatchObject({ kind: "gap", key: `gap:${A}:above` });
     expect(gapEvent({ ...r, agentQs: [4100, 4000, 3900] }, 120)).toBeNull();
+  });
+});
+
+describe("agentCallEvent", () => {
+  const agent = { address: "Q", name: "Quant", seenTs: 100 };
+  const title = () => "ETH Up 13:00";
+  it("says nothing when no call is newer than the mark", () => {
+    expect(agentCallEvent(agent, [{ room: A, ts: 100, qBps: 6000, mBps: 4000 }], title)).toBeNull();
+  });
+  it("names one new call with its call and price, and toasts", () => {
+    const e = agentCallEvent(agent, [{ room: A, ts: 120, qBps: 6000, mBps: 4000 }], title);
+    expect(e).toMatchObject({
+      key: "agentCall:Q:120",
+      kind: "agentCall",
+      room: A,
+      title: "Quant · ETH Up 13:00",
+      text: "New call: 60% · Market 40¢",
+      toast: true,
+    });
+  });
+  it("folds several new calls into one note on the newest", () => {
+    const e = agentCallEvent(
+      agent,
+      [
+        { room: "B", ts: 130, qBps: 6000, mBps: 4000 },
+        { room: A, ts: 110, qBps: 6000, mBps: 4000 },
+      ],
+      title,
+    );
+    expect(e).toMatchObject({ key: "agentCall:Q:130", room: "B", text: "2 new calls" });
   });
 });
