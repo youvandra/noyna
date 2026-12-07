@@ -1,13 +1,13 @@
 import { mainScore } from "@app/core/board";
 import { copy } from "@app/core/copy";
+import { shortId } from "@app/core/format";
 import { ChevronDown, Hash } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { NavLink } from "react-router";
-import { isCallable, type Room, useHouseScores, useOpenRooms } from "../../lib/api";
+import { NavLink, useMatch } from "react-router";
+import { isCallable, type Room, useForecaster, useHouseScores, useOpenRooms, useRoom } from "../../lib/api";
 import { useConnection } from "../../lib/live";
 import { useNotes } from "../../lib/notify";
 import { nowS, untilText } from "../../lib/time";
-import { Logo } from "../ui/Logo";
 import { AgentMark } from "./AgentMark";
 
 // Salmon Side Panel (252px): head, rule, collapsible groups of 30px Side Items, and the small
@@ -35,10 +35,7 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full w-(--panel) flex-col gap-1.5 px-2.5 pt-3.5 pb-3">
       <div className="flex flex-col gap-1 pt-0.5 pr-1 pb-2.5 pl-2.5">
-        <span className="text-ink">
-          <Logo height={20} />
-          <span className="sr-only">Noyna</span>
-        </span>
+        <Place />
         <LiveDot />
       </div>
       <div className="px-2.5 pb-2">
@@ -181,6 +178,33 @@ function NextResult({ rooms }: { rooms: Room[] }) {
  * Honest status: green only while a stream is open (a room page), grey while the app polls,
  * dark red when the browser is offline. It used to be green whatever was happening.
  */
+// The panel's head names where you are: the room or wallet open now, else the page.
+function Place() {
+  const room = useMatch("/app/rooms/:id")?.params.id;
+  const agent = useMatch("/app/agents/:id")?.params.id;
+  const scores = useMatch("/app/scores");
+  const activity = useMatch("/app/activity");
+  if (room) return <RoomPlace id={room} />;
+  if (agent) return <AgentPlace id={agent} />;
+  return (
+    <PlaceTitle>{scores ? copy.shell.scores : activity ? copy.notes.activity : copy.shell.rooms}</PlaceTitle>
+  );
+}
+
+function RoomPlace({ id }: { id: string }) {
+  const r = useRoom(id);
+  return <PlaceTitle>{r.data?.room.market.title ?? copy.shell.rooms}</PlaceTitle>;
+}
+
+function AgentPlace({ id }: { id: string }) {
+  const f = useForecaster(id).data?.forecaster;
+  return <PlaceTitle>{f ? (f.name ?? shortId(f.authority)) : copy.shell.scores}</PlaceTitle>;
+}
+
+const PlaceTitle = ({ children }: { children: ReactNode }) => (
+  <span className="line-clamp-2 text-title font-semibold text-ink">{children}</span>
+);
+
 function LiveDot() {
   const c = useConnection();
   const dot = c === "live" ? "bg-online" : c === "offline" ? "bg-persimmon-deep" : "bg-ink-mute";
