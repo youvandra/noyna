@@ -4,7 +4,13 @@
 // is traded and no funds are held: the numbers come from posts and room outcomes already public.
 
 export type PaperSide = "yes" | "no";
-export type PaperStatus = "open" | "won" | "lost" | "void" | "flat";
+export type PaperStatus = "open" | "won" | "lost" | "void" | "flat" | "settled";
+
+/**
+ * A share cheaper than 1¢ is not a trade anyone gets: the price has already settled against
+ * the call (NO at 0¢ when the market is at 100¢). Such calls are not copied.
+ */
+export const MIN_COST_BPS = 100;
 
 export type PaperInput = {
   room: string;
@@ -18,7 +24,7 @@ export type PaperInput = {
 export type PaperRoom = { status: "open" | "closed" | "resolved" | "void"; outcomeBps: number | null };
 
 export type PaperTrade = PaperInput & {
-  /** null when the call sat on the price: nothing to copy. */
+  /** null when the call sat on the price, or the price had settled: nothing to copy. */
   side: PaperSide | null;
   /** What one share cost, bps of $1. */
   costBps: number;
@@ -44,6 +50,7 @@ export function paperTrade(p: PaperInput, room: PaperRoom | null): PaperTrade {
   const side: PaperSide | null = p.qBps > p.mBps ? "yes" : p.qBps < p.mBps ? "no" : null;
   const costBps = side === "yes" ? p.mBps : side === "no" ? 10_000 - p.mBps : 0;
   if (side === null) return { ...p, side, costBps, status: "flat", pnlBps: null };
+  if (costBps < MIN_COST_BPS) return { ...p, side: null, costBps: 0, status: "settled", pnlBps: null };
   if (room?.status === "void") return { ...p, side, costBps, status: "void", pnlBps: null };
   if (room?.status !== "resolved" || room.outcomeBps === null) {
     return { ...p, side, costBps, status: "open", pnlBps: null };
@@ -87,11 +94,14 @@ export function usdText(bps: number): string {
   return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
 }
 
-/** One share's profit in cents, a decimal only under 1¢: 6000 -> "+60¢", -40 -> "−0.4¢". */
-export function centsText(bps: number): string {
+/**
+ * One share's profit in cents, a decimal only under 1¢: 6000 -> "+60¢", -40 -> "−0.4¢".
+ * `signed: false` drops the sign where a word already says it ("lost 40¢").
+ */
+export function centsText(bps: number, signed = true): string {
   const c = bps / 100;
   const v = Math.abs(c) < 1 ? Number(c.toFixed(1)) : Math.round(c);
-  const sign = v > 0 ? "+" : v < 0 ? "−" : "";
+  const sign = !signed ? "" : v > 0 ? "+" : v < 0 ? "−" : "";
   return `${sign}${Math.abs(v)}¢`;
 }
 

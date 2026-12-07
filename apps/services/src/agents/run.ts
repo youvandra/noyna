@@ -34,6 +34,8 @@ import {
   flowTrigger,
   matchPolymarket,
   newsQuery,
+  OPENS,
+  priceSettled,
   quantFair,
   quantTrigger,
   queueOrder,
@@ -75,11 +77,17 @@ type State = {
   lastPoll: Record<string, number>;
   seenNews: Record<string, string[]>;
   polyActed: Record<string, number>;
+  /** `agent|room` pairs where the agent has made its opening call (or posted before). */
+  opened: Record<string, true>;
 };
 const STATE_PATH = join(env.DATA_DIR, "agents-state.json");
-const state: State = existsSync(STATE_PATH)
-  ? (JSON.parse(readFileSync(STATE_PATH, "utf8")) as State)
-  : { lastPoll: {}, seenNews: {}, polyActed: {} };
+const state: State = {
+  lastPoll: {},
+  seenNews: {},
+  polyActed: {},
+  opened: {},
+  ...(existsSync(STATE_PATH) ? (JSON.parse(readFileSync(STATE_PATH, "utf8")) as Partial<State>) : {}),
+};
 /**
  * Keys of rooms that are locked or gone from the registry are dropped: no house posts there
  * again, and rollover adds rooms every hour. The registry is a local file, so a failed chain
@@ -97,6 +105,7 @@ function pruneState(nowS: number): void {
   keep(state.lastPoll, (k) => k.split("|")[1] ?? "");
   keep(state.seenNews, (k) => k);
   keep(state.polyActed, (k) => k);
+  keep(state.opened, (k) => k.split("|")[1] ?? "");
 }
 
 function saveState(): void {
@@ -288,7 +297,16 @@ async function readInput(agent: AgentName, room: LiveRoom, nowS: number): Promis
 
 // ---- one call ----
 
-type Job = { agent: AgentName; room: LiveRoom; input: Input; kind: 0 | 1; lockTs: number; createdS: number };
+type Job = {
+  agent: AgentName;
+  room: LiveRoom;
+  input: Input;
+  kind: 0 | 1;
+  lockTs: number;
+  createdS: number;
+  /** The agent's first call in this room, posted whether or not its trigger fired. */
+  opening: boolean;
+};
 
 async function callFor(job: Job, currentBps: number) {
   const prompt = `${render(spec.prompts[job.agent], { ...job.input.slots, q_pct: pct(currentBps) })}\n\n${spec.output}`;
@@ -332,6 +350,11 @@ async function runJob(job: Job, nowS: number): Promise<void> {
     if (dryRun) log(`${job.agent} ${job.room.entry.title}: no post (${why})`);
   };
   if (!fr && !dryRun) return;
+  const openKey = memberKey(job.agent, job.room);
+  if (fr?.posted) state.opened[openKey] = true;
+  // An opening call is only for an agent that has not posted here yet.
+  if (job.opening && fr?.posted && !job.input.fired) return;
+  if (priceSettled(cfg, job.room.m)) return skip(`price ${pct(job.room.m)}% has settled`);
   if (fr?.posted && nowS - fr.lastPostTs.toNumber() < minIntervalS + POST_MARGIN_S) {
     return skip("posted here under 10 min ago");
   }
@@ -354,7 +377,10 @@ async function runJob(job: Job, nowS: number): Promise<void> {
   const client = clientFor(house);
   const sig = await send(client, [await client.post(house.publicKey, job.room.key, q, call.claim)], house);
   job.input.commit?.();
-  log(`${tag} cost=$${call.costUsd.toFixed(4)} ${sig}\n    "${call.claim}"`);
+  state.opened[openKey] = true;
+  log(
+    `${tag}${job.opening && !job.input.fired ? " opening" : ""} cost=$${call.costUsd.toFixed(4)} ${sig}\n    "${call.claim}"`,
+  );
 }
 
 // ---- rounds ----
@@ -380,8 +406,17 @@ async function round(): Promise<void> {
       state.lastPoll[`${agent}|${room.entry.room}`] = nowS;
       await guarded(`${agent} read ${room.entry.title}`, async () => {
         const input = await readInput(agent, room, nowS);
-        if (input?.fired) {
-          jobs.push({ agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS });
+        const opening = !!input && OPENS.has(agent) && !state.opened[memberKey(agent, room)];
+        if (input?.fired || opening) {
+          jobs.push({
+            agent,
+            room,
+            input,
+            kind: room.entry.kind,
+            lockTs: room.lockTs,
+            createdS: nowS,
+            opening,
+          });
         } else if (input && agent === "NewsHound") input.commit?.();
       });
     }
@@ -414,7 +449,10 @@ async function dryRunOnce(): Promise<void> {
       if (!input) continue;
       // NewsHound with no fresh headline has nothing to read, so look further.
       if (agent === "NewsHound" && !input.fired) continue;
-      await runJob({ agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS }, nowS);
+      await runJob(
+        { agent, room, input, kind: room.entry.kind, lockTs: room.lockTs, createdS: nowS, opening: false },
+        nowS,
+      );
       done = true;
       break;
     }

@@ -342,6 +342,7 @@ export const copy = {
     waiting: "open",
     void: "void, refunded",
     flat: "on the price, not copied",
+    settled: "price already settled, not copied",
     calls: "Latest calls",
   },
   /** Every score names its scope: "Main +2 pts", "Control −4.5 pts" (KONSEP §3.2). */

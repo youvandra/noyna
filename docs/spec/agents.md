@@ -4,11 +4,17 @@ Four house forecasters post calls in every room: ChainFlow, CrossMarket, Quant a
 
 Every agent follows the same steps: read its input, decide whether the input is new enough to act on (its trigger), ask the LLM for a call, and post it. When the LLM is unavailable (see `llm-budget.md`) the agent posts its rule instead, with the claim prefixed `Rule:`. Every call is clamped to within 15 points of the agent's current call in that room (its last call, or the room price before its first call), then to the program's range of 2% to 98%.
 
+Two rules apply to every agent:
+
+- **Opening call.** The first time an agent can read its input in a room, it posts once even if its trigger has not fired, so every room it can read has its view from the start. After that only triggers post. NewsHound has no opening call: without a fresh headline it has nothing to read.
+- **Settled price.** No agent posts while the room price is at or below `settledBps` or at or above 100% minus `settledBps`. The outcome is then all but known, and a call clamped 15 points at a time would only record a loss against it.
+
 ## Shared numbers
 
 ```json agents-config
 {
   "maxStepBps": 1500,
+  "settledBps": 300,
   "pollEveryS": { "ChainFlow": 120, "CrossMarket": 120, "Quant": 60, "NewsHound": 300 },
   "quant": { "minGapBps": 300, "volWindowMin": 60, "volFloor": 0.2 },
   "crossMarket": { "minGapBps": 300, "minMoveBps": 100 },

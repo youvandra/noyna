@@ -10,6 +10,7 @@ export type AgentName = (typeof AGENTS)[number];
 
 const configSchema = z.object({
   maxStepBps: z.number().int().positive(),
+  settledBps: z.number().int().nonnegative(),
   pollEveryS: z.record(z.enum(AGENTS), z.number().int().positive()),
   quant: z.object({ minGapBps: z.number(), volWindowMin: z.number().int(), volFloor: z.number() }),
   crossMarket: z.object({ minGapBps: z.number(), minMoveBps: z.number() }),
