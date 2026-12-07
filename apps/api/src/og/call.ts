@@ -100,11 +100,17 @@ export function callSvg(k: CallCard): string {
   const marketX = X + Math.max(230, measure("medium", "100%", 88) + 60);
   col(marketX, "Market then", marketText(k.mBps), c.marketText, "medium", 88);
   const gapX = marketX + Math.max(230, measure("medium", "100¢", 88) + 60);
-  col(gapX, "Gap", ptsText(gapPoints(k.qBps, k.mBps)), c.soft, "mono", 44);
+  const gap = ptsText(gapPoints(k.qBps, k.mBps));
+  col(gapX, "Gap", gap, c.soft, "mono", 44);
   if (k.sE8 !== null) {
     const tone = k.sE8 > 0 ? c.yes : k.sE8 < 0 ? c.persimmon : c.soft;
+    const score = points(k.sE8);
+    // As large as fits with a clear space after the gap, never under the gap's own size.
+    const room = RIGHT - (gapX + measure("mono", gap, 44) + 56);
+    let size = 60;
+    while (size > 44 && measure("mono", score, size) > room) size -= 2;
     parts.push(line("regular", "Scored", RIGHT, valY - 76, 22, c.mute, "end"));
-    parts.push(line("mono", points(k.sE8), RIGHT, valY, 60, tone, "end"));
+    parts.push(line("mono", score, RIGHT, valY, size, tone, "end"));
   }
 
   // The scale: 0–100 with the call's dot, the market's Notch and the result.
