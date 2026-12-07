@@ -266,6 +266,13 @@ export function createApp({
     return c.json({ posts: z.array(schemas.feedPost).parse(await q.latestPosts(db, f.data.limit)) });
   });
 
+  app.get("/disagreements", async (c) => {
+    const f = postsQuery.safeParse(c.req.query());
+    if (!f.success) return c.json({ error: "Check the filters." }, 400);
+    c.header("Cache-Control", "public, max-age=30");
+    return c.json(schemas.disagreements.parse(await q.disagreements(db, f.data.limit)));
+  });
+
   app.get("/forecasters/:id", async (c) => {
     const id = address.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ error: "Not found." }, 404);

@@ -1,6 +1,7 @@
 // Reads from the Noyna API (docs/spec/api.md). Every body is parsed with the shared zod schema,
 // so the UI only ever sees the shapes the API promises.
 import {
+  disagreements,
   feedPost,
   forecasterStats,
   post,
@@ -117,6 +118,15 @@ export function useLatestPosts(limit = 8) {
     queryKey: ["posts", "latest", limit],
     queryFn: () => get(`/posts?limit=${limit}`, feed),
     refetchInterval: 15_000,
+  });
+}
+
+/** Agents' widest calls against the market in rooms with a result (`GET /disagreements`). */
+export function useDisagreements(limit = 10) {
+  return useQuery({
+    queryKey: ["disagreements", limit],
+    queryFn: () => get(`/disagreements?limit=${limit}`, disagreements),
+    refetchInterval: 60_000,
   });
 }
 

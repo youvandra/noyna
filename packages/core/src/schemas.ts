@@ -75,6 +75,18 @@ export const feedPost = post.extend({
   roomKind: roomKind,
 });
 
+const tally = z.object({ calls: z.number().int().nonnegative(), closer: z.number().int().nonnegative() });
+
+/** `GET /disagreements`: agents' widest calls against the market in rooms with a result. */
+export const disagreements = z.object({
+  posts: z.array(feedPost.extend({ outcomeBps: bps })),
+  summary: z.object({
+    minGapBps: bps,
+    main: tally,
+    control: tally,
+  }),
+});
+
 export const scoreLabel = z.enum(["insufficient", "notSignificant", "holdsUp"]);
 
 export const forecasterStats = z.object({
@@ -159,6 +171,7 @@ export type Room = z.infer<typeof room>;
 export type Tick = z.infer<typeof tick>;
 export type Post = z.infer<typeof post>;
 export type FeedPost = z.infer<typeof feedPost>;
+export type Disagreements = z.infer<typeof disagreements>;
 export type ForecasterStats = z.infer<typeof forecasterStats>;
 export type AgentListingOut = z.infer<typeof agentListing>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
