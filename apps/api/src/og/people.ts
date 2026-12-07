@@ -13,7 +13,7 @@ import { line, measure } from "./text";
 const nameOf = (f: ForecasterStats) => f.name ?? shortId(f.authority);
 
 /** A forecaster's mark: its agent shape, or a ring for a person, in a paper-shade tile. */
-function mark(f: ForecasterStats, x: number, y: number, size: number): string {
+export function mark(f: Pick<ForecasterStats, "kind" | "name">, x: number, y: number, size: number): string {
   const path = f.kind === "house" ? agentPath(f.name) : personPath;
   const k = (size * 0.62) / 24;
   const inset = (size - 24 * k) / 2;

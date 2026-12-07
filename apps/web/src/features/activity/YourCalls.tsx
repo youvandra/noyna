@@ -4,6 +4,7 @@ import { shortTitle } from "@app/core/format";
 import { useState } from "react";
 import { Link } from "react-router";
 import { type RoomResult, useForecaster } from "../../lib/api";
+import { ShareCall } from "../share/ShareCall";
 
 // Your calls at the top of Activity: every room you called in, your latest call and its score
 // once the room resolves. The wallet is the one used last time on this device, reconnected
@@ -45,7 +46,7 @@ function Mine({ me }: { me: string }) {
       <p className="px-3 pb-1 text-small text-ink-soft">{copy.notes.yoursSummary(rooms.length, scored)}</p>
       <ul>
         {(all ? rooms : rooms.slice(0, FIRST)).map((r) => (
-          <Row key={r.room.address} r={r} />
+          <Row key={r.room.address} r={r} me={me} />
         ))}
       </ul>
       {!all && rooms.length > FIRST ? (
@@ -61,17 +62,17 @@ function Mine({ me }: { me: string }) {
   );
 }
 
-function Row({ r }: { r: RoomResult }) {
+function Row({ r, me }: { r: RoomResult; me: string }) {
   const result =
     r.sE8 !== null ? points(r.sE8) : r.room.status === "void" ? copy.notes.voided : copy.notes.waiting;
   const tone =
     r.sE8 === null || r.sE8 === 0 ? "text-mute-text" : r.sE8 > 0 ? "text-yes-text" : "text-persimmon-deep";
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <Link
         to={`/app/rooms/${r.room.address}`}
         title={r.room.market.title}
-        className="flex items-center gap-3 rounded-item px-3 py-2.5 transition-colors duration-150 hover:bg-paper-shade"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-item px-3 py-2.5 transition-colors duration-150 hover:bg-paper-shade"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-small font-semibold text-ink">
@@ -91,6 +92,12 @@ function Row({ r }: { r: RoomResult }) {
           {result}
         </span>
       </Link>
+      <ShareCall
+        room={r.room.address}
+        who={me}
+        title={shortTitle(r.room.market.title)}
+        className="shrink-0 px-2 py-2.5 no-underline [&>span]:sr-only"
+      />
     </li>
   );
 }
