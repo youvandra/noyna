@@ -2,10 +2,12 @@
 // source. The open-rooms CLI and the hourly rollover both run `openRooms`.
 import { keeper } from "@app/config/constants";
 import type { NoynaClient } from "@app/sdk";
+import { searchPolymarket } from "@app/venues";
 import type { Keypair } from "@solana/web3.js";
 import { type Connection, PublicKey } from "@solana/web3.js";
+import { lineParts, matchPolymarket } from "./agents/rules";
 import { send } from "./chain";
-import { type Candidate, type Discovery, mainCandidate, pickWorldMarket } from "./discover";
+import { type Candidate, type Discovery, type MainGroup, mainCandidate, pickWorldMarket } from "./discover";
 import { type RoomEntry, readRegistry, upsert, writeRegistry } from "./registry";
 
 const DAY_S = 86_400;
@@ -35,6 +37,38 @@ export function mainBudget(registry: RoomEntry[], nowS: number): number {
   return Math.max(0, Math.min(keeper.mainPerRollover, keeper.roomsMainPerDay - today));
 }
 
+/**
+ * Main games the house agents can read, best first. A spread names the team ("TB Lightning
+ * -1.5"), so CrossMarket can find its Polymarket twin and NewsHound its headlines; a total
+ * ("COL@NYI Over 7.5") names no team, so no agent reads it and its room stays empty: skipped.
+ * Spreads with a Polymarket twin come first, the rest keep their order (soonest close first).
+ * `hasTwin` is asked about the first `checks` spreads only, to keep the search calls few.
+ */
+export async function readableMain(
+  groups: MainGroup[],
+  nowMs: number,
+  hasTwin: (g: MainGroup) => Promise<boolean>,
+  checks = 12,
+): Promise<MainGroup[]> {
+  // Lock is ≥ 15 min before close and T must be ≥ 10 min: skip games ending within 30 min.
+  const spreads = groups.filter((g) => g.endMs - nowMs >= 30 * 60_000 && lineParts(g.title) !== null);
+  const twins: MainGroup[] = [];
+  const rest: MainGroup[] = [];
+  for (const [i, g] of spreads.entries()) {
+    const twin = i < checks && (await hasTwin(g).catch(() => false));
+    (twin ? twins : rest).push(g);
+  }
+  return [...twins, ...rest];
+}
+
+/** CrossMarket's own search and match: true when a room for this game is one it can read. */
+export async function polymarketTwin(g: MainGroup): Promise<boolean> {
+  const parts = lineParts(g.title);
+  if (!parts) return false;
+  const found = await searchPolymarket(parts.nickname, 10);
+  return matchPolymarket(g.title, Math.floor(g.endMs / 1000), found) !== null;
+}
+
 export type OpenOptions = {
   client: NoynaClient;
   keeperKey: Keypair;
@@ -46,6 +80,8 @@ export type OpenOptions = {
   nowMs: number;
   dryRun: boolean;
   log: (msg: string) => void;
+  /** Whether a main game has its Polymarket twin (CrossMarket's input); tests pass their own. */
+  hasTwin?: (g: MainGroup) => Promise<boolean>;
 };
 
 /** Creates the rooms that do not exist yet and returns how many it picked. */
@@ -61,10 +97,9 @@ export async function openRooms(o: OpenOptions): Promise<number> {
     if (!(await exists(c.worldMarket))) picked.push(c);
   }
   let mains = 0;
-  for (const g of o.found.main) {
+  const main = o.wantMain > 0 ? await readableMain(o.found.main, nowMs, o.hasTwin ?? polymarketTwin) : [];
+  for (const g of main) {
     if (mains >= o.wantMain) break;
-    // Lock is ≥ 15 min before close and T must be ≥ 10 min: skip games ending within 30 min.
-    if (g.endMs - nowMs < 30 * 60_000) continue;
     const world = await pickWorldMarket(conn, g);
     if (!world || (await exists(world))) continue;
     picked.push(mainCandidate(g, world, nowMs));
