@@ -8,6 +8,7 @@ import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { WalletMark } from "../../components/shell/WalletMark";
+import { Leaves } from "../../components/ui/Leaves";
 import { OutsideTag } from "../../components/ui/OutsideTag";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { type ForecasterStats, useScoreboard } from "../../lib/api";
@@ -60,9 +61,10 @@ export function ScoresView() {
           {copy.board.controlNote}{" "}
           <Link
             to="/docs/how-scores-work"
-            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+            className="inline-flex items-center gap-0.5 underline decoration-line-strong underline-offset-2 hover:text-ink"
           >
             {copy.methodology}
+            <Leaves />
           </Link>
         </p>
         {kind === "house" ? <Disagreements /> : null}

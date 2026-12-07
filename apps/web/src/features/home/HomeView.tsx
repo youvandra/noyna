@@ -60,7 +60,7 @@ export function HomeView() {
             <ButtonLink to="/app/scores" icon={ChartNoAxesColumn}>
               {copy.shell.seeScores}
             </ButtonLink>
-            <ButtonLink to="/docs/how-scores-work" icon={BookOpen}>
+            <ButtonLink to="/docs/how-scores-work" icon={BookOpen} leaves>
               {copy.methodology}
             </ButtonLink>
           </div>

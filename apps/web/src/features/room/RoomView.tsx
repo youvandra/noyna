@@ -22,6 +22,7 @@ import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
 import { WalletMark } from "../../components/shell/WalletMark";
 import { IconButton } from "../../components/ui/Button";
+import { Leaves } from "../../components/ui/Leaves";
 import { OutsideTag } from "../../components/ui/OutsideTag";
 import { RoomSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
@@ -386,9 +387,10 @@ function About({ room: r }: { room: Room }) {
       <p>
         <Link
           to="/docs/how-scores-work"
-          className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+          className="inline-flex items-center gap-0.5 underline decoration-line-strong underline-offset-2 hover:text-ink"
         >
           {copy.methodology}
+          <Leaves />
         </Link>
       </p>
     </div>
