@@ -18,3 +18,31 @@ export function byGap<T extends Gappy>(rooms: T[]): T[] {
     return a.lockTs - b.lockTs || a.address.localeCompare(b.address);
   });
 }
+
+export type Groupable = Gappy & { market: { title: string; eventTicker: string | null } };
+export type Game<T> = { key: string; label: string | null; rooms: T[] };
+
+/** "DAL Cowboys -7.5 · DAL vs SEA (Dec 7)" → "DAL vs SEA (Dec 7)"; null without a game part. */
+export function gameLabel(title: string): string | null {
+  return title.split(" · ")[1] ?? null;
+}
+
+/**
+ * Open rooms as games: every line of one game (same World event) in one group, widest gap first
+ * inside it, groups ordered by their widest line. A room with no event is a group of its own.
+ * `waiting` holds the groups where no line has an agent call yet, folded at the end of the list.
+ */
+export function byGame<T extends Groupable>(rooms: T[]): { games: Game<T>[]; waiting: Game<T>[] } {
+  const groups = new Map<string, T[]>();
+  for (const r of byGap(rooms)) {
+    const key = r.market.eventTicker ?? r.address;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const all = [...groups].map(([key, list]) => ({
+    key,
+    label: list.length > 1 ? gameLabel(list[0]?.market.title ?? "") : null,
+    rooms: list,
+  }));
+  const called = (g: Game<T>) => g.rooms.some((r) => r.agentsBps !== null);
+  return { games: all.filter(called), waiting: all.filter((g) => !called(g)) };
+}
