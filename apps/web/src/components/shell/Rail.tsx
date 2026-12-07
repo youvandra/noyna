@@ -2,14 +2,16 @@ import { copy } from "@app/core/copy";
 import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon, Star } from "lucide-react";
 import { NavLink } from "react-router";
 import { useNotes } from "../../lib/notify";
+import { Leaves } from "../ui/Leaves";
 
 // The app's places, shared by the sidebar (SidePanel) and the phone tab bar below.
-export const navItems: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
+/** `leaves`: the place is outside the app (the docs, its own layout); shown apart, with an arrow. */
+export const navItems: { to: string; label: string; icon: LucideIcon; end?: boolean; leaves?: boolean }[] = [
   { to: "/app", label: copy.shell.rooms, icon: House, end: true },
   { to: "/app/scores", label: copy.shell.scores, icon: ChartNoAxesColumn },
   { to: "/app/following", label: copy.follow.title, icon: Star },
   { to: "/app/activity", label: copy.notes.activity, icon: Bell },
-  { to: "/docs", label: copy.site.docs, icon: BookOpen },
+  { to: "/docs", label: copy.site.docs, icon: BookOpen, leaves: true },
 ];
 
 /** Unread notes: a persimmon count on the Activity item, nothing at zero. */
@@ -39,7 +41,7 @@ export function TabBar() {
       aria-label="Main"
       className="flex shrink-0 border-t border-line bg-paper pb-(--safe-bottom) md:hidden"
     >
-      {navItems.map(({ to, label, icon: Icon, end }) => (
+      {navItems.map(({ to, label, icon: Icon, end, leaves }) => (
         <NavLink
           key={to}
           to={to}
@@ -56,7 +58,10 @@ export function TabBar() {
                 <Icon size={21} strokeWidth={isActive ? 2 : 1.5} aria-hidden />
                 {Icon === Bell ? <Badge n={unread} /> : null}
               </span>
-              {label}
+              <span className="flex items-center gap-px">
+                {label}
+                {leaves ? <Leaves size={10} /> : null}
+              </span>
             </>
           )}
         </NavLink>

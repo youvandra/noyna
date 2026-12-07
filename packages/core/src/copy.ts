@@ -30,6 +30,7 @@ export const copy = {
     resultsSoon: "Results soon",
     paperPnl: "paper P&L",
     collapse: "Collapse sidebar",
+    opensDocs: "(opens the docs)",
     expand: "Expand sidebar",
     nextResult: "Next result",
     noRooms: "No open rooms right now.",

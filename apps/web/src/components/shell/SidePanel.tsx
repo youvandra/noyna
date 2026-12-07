@@ -1,7 +1,7 @@
 import { copy } from "@app/core/copy";
 import { shortId, shortTitle } from "@app/core/format";
 import { paperSummary, usdText } from "@app/core/paper";
-import { Hash, PanelLeftClose, PanelLeftOpen, Star } from "lucide-react";
+import { ArrowUpRight, Hash, PanelLeftClose, PanelLeftOpen, Star } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { Link, NavLink } from "react-router";
 import { paperRows } from "../../features/follow/AgentLine";
@@ -11,6 +11,7 @@ import { type Profile, type Room, useOpenRooms } from "../../lib/api";
 import { useIsFollowing } from "../../lib/following";
 import { useConnection } from "../../lib/live";
 import { nowS, untilText } from "../../lib/time";
+import { Leaves } from "../ui/Leaves";
 import { Logo, LogoMark } from "../ui/Logo";
 import { AgentMark } from "./AgentMark";
 import { Badge, navItems, useUnread } from "./Rail";
@@ -58,14 +59,15 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const unread = useUnread();
   return (
     <nav aria-label="Main" className="flex flex-col gap-px">
-      {navItems.map(({ to, label, icon: Icon, end }) => (
+      {navItems.map(({ to, label, icon: Icon, end, leaves }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
           onClick={onNavigate}
+          title={leaves ? `${label} ${copy.shell.opensDocs}` : undefined}
           className={({ isActive }) =>
-            `flex h-8 items-center gap-2.5 rounded-item border px-2.5 text-nav transition-colors duration-150 ${
+            `flex h-8 items-center gap-2.5 rounded-item border px-2.5 text-nav transition-colors duration-150 ${leaves ? "mt-2" : ""} ${
               isActive
                 ? "border-hairline bg-hilite font-medium text-ink shadow-item"
                 : "border-transparent text-ink-soft hover:bg-wash hover:text-ink"
@@ -74,6 +76,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
         >
           <Icon size={17} strokeWidth={1.7} aria-hidden className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">{label}</span>
+          {leaves ? <Leaves /> : null}
           {to === "/app/activity" && unread ? (
             <span className="flex h-4.25 min-w-4.25 items-center justify-center rounded-pill bg-persimmon px-1.5 text-micro font-semibold text-white tabular-nums">
               {unread > 9 ? "9+" : unread}
@@ -94,15 +97,15 @@ function Icons({ onToggle }: { onToggle?: () => void }) {
       <Link to="/" aria-label="Noyna home" className="mb-3 flex h-7 items-center text-ink">
         <LogoMark height={16} />
       </Link>
-      {navItems.map(({ to, label, icon: Icon, end }) => (
+      {navItems.map(({ to, label, icon: Icon, end, leaves }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
-          title={label}
-          aria-label={label}
+          title={leaves ? `${label} ${copy.shell.opensDocs}` : label}
+          aria-label={leaves ? `${label} ${copy.shell.opensDocs}` : label}
           className={({ isActive }) =>
-            `relative flex size-9 items-center justify-center rounded-item border transition-colors duration-150 ${
+            `relative flex size-9 items-center justify-center rounded-item border transition-colors duration-150 ${leaves ? "mt-2" : ""} ${
               isActive
                 ? "border-hairline bg-hilite text-ink shadow-item"
                 : "border-transparent text-ink-soft hover:bg-wash hover:text-ink"
@@ -110,6 +113,14 @@ function Icons({ onToggle }: { onToggle?: () => void }) {
           }
         >
           <Icon size={18} strokeWidth={1.7} aria-hidden />
+          {leaves ? (
+            <ArrowUpRight
+              size={10}
+              strokeWidth={2.2}
+              aria-hidden
+              className="absolute top-0.5 right-0.5 text-mute-text"
+            />
+          ) : null}
           {to === "/app/activity" ? <Badge n={unread} /> : null}
         </NavLink>
       ))}

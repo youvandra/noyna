@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router";
+import { Leaves } from "./Leaves";
 
 // Salmon Button: Primary (Ink, Persimmon on hover, Persimmon Deep pressed) and Secondary
 // (White with a Line Strong border). 40px tall, radius 10, lead icon 18px.
@@ -16,6 +17,8 @@ const variants: Record<Variant, string> = {
 };
 
 type Common = { variant?: Variant; icon?: LucideIcon; children: ReactNode };
+/** `leaves`: the link opens a page outside the app (the docs); an arrow says so. */
+type LinkProps = Common & { to: string; leaves?: boolean };
 
 function Inner({ icon: Icon, children }: Pick<Common, "icon" | "children">) {
   return (
@@ -26,10 +29,11 @@ function Inner({ icon: Icon, children }: Pick<Common, "icon" | "children">) {
   );
 }
 
-export function ButtonLink({ variant = "secondary", icon, children, to }: Common & { to: string }) {
+export function ButtonLink({ variant = "secondary", icon, children, to, leaves }: LinkProps) {
   return (
     <Link to={to} className={`${base} ${variants[variant]}`}>
       <Inner icon={icon}>{children}</Inner>
+      {leaves ? <Leaves size={14} /> : null}
     </Link>
   );
 }
