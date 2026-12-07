@@ -1,3 +1,4 @@
+import { scoreboard } from "@app/config/constants";
 import { copy, points, pointsRange, rightOf } from "./copy";
 import type { ForecasterStats } from "./schemas";
 
@@ -15,6 +16,16 @@ export const cells = {
   status: (f: ForecasterStats) => (judged(f) ? copy.labels[f.label] : DASH),
   control: (f: ForecasterStats) => (f.controlMeanE8 === null ? DASH : points(f.controlMeanE8, 1)),
 };
+
+/**
+ * How far a record is from being judged: independent windows scored so far, out of the
+ * `minWindowsForLabel` the significance test needs. Null once it is judged.
+ */
+export function progress(f: ForecasterStats): { done: number; of: number } | null {
+  if (judged(f)) return null;
+  const of = scoreboard.minWindowsForLabel;
+  return { done: Math.min(of, Math.floor(f.effectiveWindows)), of };
+}
 
 /** True when any number on the page shows as "—", so the one-line explanation is needed. */
 export const anyDash = (rows: ForecasterStats[]) =>
