@@ -157,7 +157,8 @@ function Picks(props: { room: Room; now: number; c: CallFlow; disabled: boolean 
   const pts = (v: number) => ptsText(v, Math.abs(v) >= 0.05 && Math.abs(v) < 10 ? 1 : 0);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <div role="group" aria-label={copy.call.presets} className="flex flex-wrap gap-1">
+      <fieldset className="flex flex-wrap gap-1">
+        <legend className="sr-only">{copy.call.presets}</legend>
         {callPresets(c.draft.pct, m, r.agentsBps).map((p) => (
           <button
             key={p.id}
@@ -170,7 +171,7 @@ function Picks(props: { room: Room; now: number; c: CallFlow; disabled: boolean 
             {copy.call.preset[p.id]}
           </button>
         ))}
-      </div>
+      </fieldset>
       <p className="ml-auto flex flex-wrap items-baseline gap-x-2 font-mono text-meta text-ink-soft tabular-nums">
         <span className="text-ink">
           {ptsText(gapPoints(q, m))} <span className="font-sans text-mute-text">{copy.call.edge}</span>
