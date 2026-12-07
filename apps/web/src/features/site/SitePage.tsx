@@ -3,6 +3,7 @@ import { copy } from "@app/core/copy";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ButtonLink } from "../../components/ui/Button";
+import { Logo } from "../../components/ui/Logo";
 
 // Public pages outside the app (stats, legal): paper background, the wordmark, one action, a footer
 // that links the public pages to each other.
@@ -10,8 +11,8 @@ export function SitePage(props: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="mx-auto flex h-16 w-full max-w-300 items-center justify-between px-6">
-        <Link to="/" className="text-title font-semibold text-ink">
-          {product.name}
+        <Link to="/" aria-label={product.name} className="flex items-center text-ink">
+          <Logo height={22} />
         </Link>
         <ButtonLink to="/app">{copy.site.openApp}</ButtonLink>
       </header>

@@ -2,6 +2,7 @@ import { copy } from "@app/core/copy";
 import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
 import { useNotes } from "../../lib/notify";
+import { LogoMark } from "../ui/Logo";
 
 // Salmon Rail: 56px column, 38px tiles (radius 11). The active tile is a white card with the
 // tile shadow; hover lightens the tile. Labels are 11px Ink Soft.
@@ -38,9 +39,9 @@ export function Rail() {
       <NavLink
         to="/"
         aria-label="Noyna home"
-        className="mb-2 flex size-10 items-center justify-center rounded-tile bg-ink font-serif text-title text-paper italic"
+        className="mb-2 flex h-10 w-(--rail) items-center justify-center text-ink"
       >
-        n
+        <LogoMark height={16} />
       </NavLink>
       {items.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} className="group flex w-(--rail) flex-col items-center gap-1">

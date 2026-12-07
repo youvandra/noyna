@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { WalletMark } from "../../components/shell/WalletMark";
 import { ButtonLink } from "../../components/ui/Button";
+import { Logo } from "../../components/ui/Logo";
 import { Notch } from "../../components/ui/Notch";
 import { RoomSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
@@ -81,11 +82,8 @@ function Nav() {
   ];
   return (
     <header className="mx-auto flex h-18 w-full max-w-300 items-center justify-between px-6 max-sm:px-4">
-      <Link to="/" className="flex items-center gap-2.5 text-title font-semibold text-ink">
-        <span className="flex size-8 items-center justify-center rounded-item bg-ink pb-0.5 font-serif text-title text-paper italic">
-          n
-        </span>
-        {product.name}
+      <Link to="/" aria-label={product.name} className="flex items-center text-ink">
+        <Logo height={24} />
       </Link>
       <nav className="flex items-center gap-7 text-nav text-ink-soft">
         {links.map((l) => (

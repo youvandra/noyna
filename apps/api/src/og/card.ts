@@ -1,6 +1,7 @@
 // The share image of a room (1200×630): the question, the house agents' average call against the
 // market price, the gap, and the Notch: the 0–100 scale with an ochre tick where the market stood.
 // Same units as the app (KONSEP §3.2): calls in %, the market in ¢, the gap in points.
+import { LOCKUP } from "@app/core/brand";
 import { callText, gapPoints, marketText, ptsText } from "@app/core/encoding";
 import { line, measure, wrap } from "./text";
 
@@ -37,12 +38,12 @@ export type Card = {
 export const X = 72;
 export const RIGHT = W - 72;
 
-/** The wordmark top left and a short state top right, the same on every card. */
+/** The logo top left and a short state top right, the same on every card. */
 export function header(state: string): string {
+  const h = 36;
+  const w = (h * LOCKUP.width) / LOCKUP.height;
   return [
-    `<rect x="${X}" y="56" width="44" height="44" rx="11" fill="${c.ink}"/>`,
-    line("serif", "n", X + 13, 86, 32, c.paper),
-    line("semibold", "Noyna", X + 58, 88, 28, c.ink),
+    `<svg x="${X}" y="60" width="${w.toFixed(1)}" height="${h}" viewBox="${LOCKUP.viewBox}"><path transform="${LOCKUP.transform}" fill="${c.ink}" d="${LOCKUP.d}"/></svg>`,
     line("mono", state, RIGHT, 86, 22, c.soft, "end"),
   ].join("");
 }

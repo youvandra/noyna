@@ -7,6 +7,7 @@ import { isCallable, type Room, useHouseScores, useOpenRooms } from "../../lib/a
 import { useConnection } from "../../lib/live";
 import { useNotes } from "../../lib/notify";
 import { nowS, untilText } from "../../lib/time";
+import { Logo } from "../ui/Logo";
 import { AgentMark } from "./AgentMark";
 
 // Salmon Side Panel (252px): head, rule, collapsible groups of 30px Side Items, and the small
@@ -34,7 +35,10 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full w-(--panel) flex-col gap-1.5 px-2.5 pt-3.5 pb-3">
       <div className="flex flex-col gap-1 pt-0.5 pr-1 pb-2.5 pl-2.5">
-        <span className="text-title font-semibold">Noyna</span>
+        <span className="text-ink">
+          <Logo height={20} />
+          <span className="sr-only">Noyna</span>
+        </span>
         <LiveDot />
       </div>
       <div className="px-2.5 pb-2">
