@@ -68,9 +68,13 @@ function Cell(props: { label: string; value: string; color?: string }) {
 /** What a share cost: 4000 -> "40¢", 40 -> "0.4¢". */
 const costText = (bps: number) => (bps < 100 ? `${(bps / 100).toFixed(1)}¢` : marketText(bps));
 
-/** "YES at 40¢ · won +60¢" for one copied call. */
+/** "YES at 40¢ · won 60¢" for one copied call; the colour carries the sign. */
 export function TradeText({ t }: { t: PaperTrade }) {
-  if (t.side === null) return <span className="font-sans">{copy.follow.flat}</span>;
+  if (t.side === null) {
+    return (
+      <span className="font-sans">{t.status === "settled" ? copy.follow.settled : copy.follow.flat}</span>
+    );
+  }
   const result =
     t.status === "open"
       ? copy.follow.waiting
@@ -78,7 +82,7 @@ export function TradeText({ t }: { t: PaperTrade }) {
         ? copy.follow.void
         : t.status === "flat"
           ? centsText(0)
-          : `${t.status === "won" ? copy.follow.won : copy.follow.lost} ${centsText(t.pnlBps ?? 0)}`;
+          : `${t.status === "won" ? copy.follow.won : copy.follow.lost} ${centsText(t.pnlBps ?? 0, false)}`;
   return (
     <span className="inline-flex items-center gap-x-1.5">
       <span className="font-sans font-medium text-ink">

@@ -9,6 +9,8 @@ import {
   lineParts,
   matchPolymarket,
   newsQuery,
+  OPENS,
+  priceSettled,
   quantFair,
   queueOrder,
   realizedVol,
@@ -48,6 +50,20 @@ describe("agents.md", () => {
 });
 
 describe("rules", () => {
+  it("holds off while the price has settled", () => {
+    expect(c.settledBps).toBe(300);
+    expect(priceSettled(c, 10_000)).toBe(true);
+    expect(priceSettled(c, 9_700)).toBe(true);
+    expect(priceSettled(c, 9_699)).toBe(false);
+    expect(priceSettled(c, 300)).toBe(true);
+    expect(priceSettled(c, 5_000)).toBe(false);
+  });
+
+  it("gives an opening call to every agent with a rule, not NewsHound", () => {
+    expect([...OPENS].sort()).toEqual(["ChainFlow", "CrossMarket", "Quant"]);
+    expect(OPENS.has("NewsHound")).toBe(false);
+  });
+
   it("measures realized volatility from one-minute closes", () => {
     expect(realizedVol([100, 100, 100])).toBe(0);
     const up = Array.from({ length: 61 }, (_, i) => 100 * 1.001 ** i * (i % 2 ? 1.0005 : 1));

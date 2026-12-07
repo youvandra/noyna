@@ -120,6 +120,14 @@ export function clampCall(
   return Math.min(qMax, Math.max(qMin, stepped));
 }
 
+/** The price is within `settledBps` of 0 or 100%: the outcome is all but known, so no one posts. */
+export function priceSettled(c: AgentsConfig, mBps: number): boolean {
+  return mBps <= c.settledBps || mBps >= 10_000 - c.settledBps;
+}
+
+/** NewsHound needs a fresh headline to say anything, so it has no opening call. */
+export const OPENS: ReadonlySet<string> = new Set(["ChainFlow", "CrossMarket", "Quant"]);
+
 /** At most `max` UTF-8 bytes, cut on a character boundary. */
 export function fitClaim(text: string, max = 140): string {
   const clean = text.replace(/\s+/g, " ").trim();

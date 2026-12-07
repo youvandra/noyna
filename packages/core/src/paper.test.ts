@@ -31,6 +31,17 @@ describe("paper copy-trading", () => {
     expect(paperTrade(call(5000, 5000), yes)).toMatchObject({ side: null, status: "flat", pnlBps: null });
   });
 
+  it("does not copy a call against a price that has already settled", () => {
+    // NO at 0¢ (market 100¢) and YES at 0.5¢ cost under 1¢: no one gets that trade.
+    expect(paperTrade(call(8500, 10_000), yes)).toMatchObject({
+      side: null,
+      status: "settled",
+      pnlBps: null,
+    });
+    expect(paperTrade(call(300, 50), no)).toMatchObject({ side: null, status: "settled" });
+    expect(paperTrade(call(9000, 9900), yes)).toMatchObject({ side: "no", costBps: 100, status: "lost" });
+  });
+
   it("keeps unresolved and unknown rooms open, and void rooms out", () => {
     expect(paperTrade(call(6000, 4000), { status: "open", outcomeBps: null }).status).toBe("open");
     expect(paperTrade(call(6000, 4000), { status: "closed", outcomeBps: null }).status).toBe("open");
@@ -67,6 +78,8 @@ describe("paper copy-trading", () => {
 describe("centsText", () => {
   it("shows one share's result in cents, a decimal only under 1¢", () => {
     expect(centsText(6000)).toBe("+60¢");
+    expect(centsText(-3600, false)).toBe("36¢");
+    expect(centsText(-20, false)).toBe("0.2¢");
     expect(centsText(-40)).toBe("−0.4¢");
     expect(centsText(0)).toBe("0¢");
     expect(centsText(-749)).toBe("−7¢");
