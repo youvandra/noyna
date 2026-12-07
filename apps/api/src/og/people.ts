@@ -39,7 +39,9 @@ export function profileSvg(f: ForecasterStats): string {
   cols.forEach(([label, value, face], i) => {
     const x = colX[i] ?? X;
     parts.push(line("regular", label, x, 316, 24, c.mute));
-    parts.push(line(face, value, x, 390, i === 0 ? 72 : 44, c.ink));
+    // A dash is the same in every column, however large that column's number would be.
+    if (value === DASH) parts.push(line("regular", DASH, x, 390, 44, c.soft));
+    else parts.push(line(face, value, x, 390, i === 0 ? 72 : 44, c.ink));
   });
 
   // The interval: per-room mean with its 95% interval on an axis centred on 0, so whether the
@@ -92,7 +94,9 @@ export function boardSvg(rows: ForecasterStats[]): string {
     parts.push(line("semibold", nameOf(f), X + 64, y + 52, 32, c.ink));
     parts.push(line("regular", cells.record(f), X + 520, y + 50, 26, c.soft));
     const total = cells.total(f);
-    parts.push(line(total === DASH ? "regular" : "mono", total, RIGHT, y + 52, 34, c.ink, "end"));
+    // A dash matches the record column's, not the size of a total.
+    if (total === DASH) parts.push(line("regular", DASH, RIGHT, y + 50, 26, c.soft, "end"));
+    else parts.push(line("mono", total, RIGHT, y + 52, 34, c.ink, "end"));
   });
   if (anyDash(rows.slice(0, 4)))
     parts.push(line("regular", copy.board.dash, X, top + 4 * h + 38, 20, c.mute));
