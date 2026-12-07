@@ -1,4 +1,4 @@
-import { product } from "@app/config/constants";
+import { landing, product } from "@app/config/constants";
 import { copy } from "@app/core/copy";
 import { gapPoints, ptsText } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
@@ -278,11 +278,13 @@ function Numbers() {
       <span>
         {n(s.roomsScored)} {s.roomsScored === 1 ? copy.landing.roomScored : copy.landing.roomsScored}
       </span>
-      <Link to="/stats" className="inline-flex items-center gap-1 hover:text-ink">
-        {n(s.outsideWallets)}{" "}
-        {s.outsideWallets === 1 ? copy.landing.outsideWallet : copy.landing.outsideWallets}{" "}
-        <ArrowUpRight size={13} aria-hidden />
-      </Link>
+      {/* "1 outside wallet" reads as no one here; the count shows once it says something. The
+          nav and footer link to Stats either way. */}
+      {s.outsideWallets >= landing.showOutsideFrom ? (
+        <Link to="/stats" className="inline-flex items-center gap-1 hover:text-ink">
+          {n(s.outsideWallets)} {copy.landing.outsideWallets} <ArrowUpRight size={13} aria-hidden />
+        </Link>
+      ) : null}
     </p>
   );
 }
