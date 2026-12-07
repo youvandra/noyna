@@ -1,5 +1,5 @@
 import { copy } from "@app/core/copy";
-import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon, Star } from "lucide-react";
 import { NavLink } from "react-router";
 import { useNotes } from "../../lib/notify";
 import { LogoMark } from "../ui/Logo";
@@ -9,6 +9,7 @@ import { LogoMark } from "../ui/Logo";
 const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/app", label: copy.shell.rooms, icon: House, end: true },
   { to: "/app/scores", label: copy.shell.scores, icon: ChartNoAxesColumn },
+  { to: "/app/following", label: copy.follow.title, icon: Star },
   { to: "/app/activity", label: copy.notes.activity, icon: Bell },
   { to: "/docs", label: copy.site.docs, icon: BookOpen },
 ];

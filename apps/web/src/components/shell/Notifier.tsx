@@ -1,11 +1,15 @@
 import { copy } from "@app/core/copy";
+import { shortId } from "@app/core/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
+import { useFollowed } from "../../features/follow/useFollowed";
 import { type Post, type Room, type Tick, useFinishedRooms, useOpenRooms } from "../../lib/api";
 import { setFaviconDot } from "../../lib/favicon";
+import { markSeen } from "../../lib/following";
 import {
+  agentCallEvent,
   diffRooms,
   dismissToast,
   type Event,
@@ -66,6 +70,23 @@ export function Notifier() {
     prev.current = { at: now, rooms: merged };
     if (events.length) notify(events, current);
   }, [stamp]);
+
+  // Agents you follow: their calls since the last one we told you about.
+  const agents = useFollowed();
+  const agentStamp = agents.map(({ q }) => q.dataUpdatedAt).join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per profile poll
+  useEffect(() => {
+    const events: Event[] = [];
+    for (const { followed, q } of agents) {
+      const d = q.data;
+      if (!d?.posts.length) continue;
+      const titles = new Map(d.rooms.map((r) => [r.room.address, r.room.market.title]));
+      const e = agentCallEvent(followed, d.posts, (room) => titles.get(room) ?? shortId(room));
+      if (e) events.push(e);
+      markSeen(followed.address, Math.max(...d.posts.map((p) => p.ts)));
+    }
+    if (events.length) notify(events, current);
+  }, [agentStamp]);
 
   const unread = useNotes().filter((n) => !n.read).length;
   useEffect(() => {

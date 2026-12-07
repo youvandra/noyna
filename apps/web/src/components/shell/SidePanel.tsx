@@ -184,10 +184,19 @@ function Place() {
   const agent = useMatch("/app/agents/:id")?.params.id;
   const scores = useMatch("/app/scores");
   const activity = useMatch("/app/activity");
+  const following = useMatch("/app/following");
   if (room) return <RoomPlace id={room} />;
   if (agent) return <AgentPlace id={agent} />;
   return (
-    <PlaceTitle>{scores ? copy.shell.scores : activity ? copy.notes.activity : copy.shell.rooms}</PlaceTitle>
+    <PlaceTitle>
+      {scores
+        ? copy.shell.scores
+        : activity
+          ? copy.notes.activity
+          : following
+            ? copy.follow.title
+            : copy.shell.rooms}
+    </PlaceTitle>
   );
 }
 

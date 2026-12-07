@@ -10,7 +10,7 @@ import type { Room } from "./api";
 // toasts: its own feed and chart already show the change. The gap alert is the bot's own rule
 // with the bot's caps (3 a day, 30 min apart), so the two channels never disagree.
 
-type NoteKind = "resolve" | "lockSoon" | "calls" | "gap" | "yourCall";
+type NoteKind = "resolve" | "lockSoon" | "calls" | "gap" | "yourCall" | "agentCall";
 export type Note = {
   key: string;
   kind: NoteKind;
@@ -83,6 +83,33 @@ export function gapEvent(r: AlertRoom, now: number): Event | null {
     room: r.address,
     title: r.title,
     text: `${copy.room.agents} ${callText(a.agentsBps)} · ${copy.room.market} ${marketText(r.marketBps)}`,
+    toast: true,
+  };
+}
+
+/**
+ * New calls from an agent you follow: the ones after `seenTs`, as one note on the newest call
+ * (several calls in one poll read "3 new calls"). Toasts, since you asked to hear about them.
+ */
+export function agentCallEvent(
+  agent: { address: string; name: string | null; seenTs: number },
+  posts: { room: string; ts: number; qBps: number; mBps: number }[],
+  titleOf: (room: string) => string,
+): Event | null {
+  const fresh = posts.filter((p) => p.ts > agent.seenTs);
+  if (!fresh.length) return null;
+  const newest = fresh.reduce((a, b) => (b.ts > a.ts ? b : a));
+  const name = agent.name ?? copy.follow.title;
+  const n = fresh.length;
+  return {
+    key: `agentCall:${agent.address}:${newest.ts}`,
+    kind: "agentCall",
+    room: newest.room,
+    title: `${name} · ${titleOf(newest.room)}`,
+    text:
+      n === 1
+        ? `${copy.follow.newCall}: ${callText(newest.qBps)} · ${copy.room.market} ${marketText(newest.mBps)}`
+        : `${n} ${copy.room.newCalls}`,
     toast: true,
   };
 }

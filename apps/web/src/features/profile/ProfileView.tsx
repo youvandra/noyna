@@ -2,6 +2,7 @@ import { anyDash, cells } from "@app/core/board";
 import { copy, countOf, points } from "@app/core/copy";
 import { gapPoints, ptsText } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
+import type { PaperTrade } from "@app/core/paper";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
@@ -14,6 +15,7 @@ import { CellsSkeleton, RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
 import { clock } from "../../lib/time";
+import { FollowButton, keyOf, PaperCells, TradeText, usePaper } from "../follow/paper";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on
 // the scoreboard, every room it is in (a call shows before its room is scored; losses shown as
@@ -23,6 +25,7 @@ export function ProfileView() {
   const q = useForecaster(id);
   const f = q.data?.forecaster;
   const house = f?.kind === "house";
+  const paper = usePaper(q.data?.posts, q.data?.rooms);
   return (
     <>
       <ChannelBar
@@ -43,6 +46,7 @@ export function ProfileView() {
         right={
           f ? (
             <span className="flex shrink-0 items-center gap-2">
+              <FollowButton address={f.address} name={f.name} />
               {f.homepage ? <OutLink href={f.homepage}>{copy.profile.homepage}</OutLink> : null}
               <OutLink href={`https://solscan.io/account/${f.authority}?cluster=devnet`}>Solscan</OutLink>
             </span>
@@ -67,6 +71,18 @@ export function ProfileView() {
           <>
             <Numbers f={f} />
             {anyDash([f]) ? <p className="mt-2 text-meta text-mute-text">{copy.board.dash}</p> : null}
+            <DateDivider label={copy.follow.paper} />
+            {paper.summary.trades ? (
+              <>
+                <PaperCells s={paper.summary} />
+                <p className="mt-2 text-meta text-mute-text">
+                  {copy.follow.how}
+                  {f.posts > q.data.posts.length ? ` ${copy.follow.latest}` : ""}
+                </p>
+              </>
+            ) : (
+              <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
+            )}
             <DateDivider label={countOf(q.data.rooms.length, "room")} />
             {q.data.rooms.length ? (
               <ul className="-mx-3 flex flex-col">
@@ -85,7 +101,11 @@ export function ProfileView() {
                 <ol className="-mx-3 flex flex-col">
                   {q.data.posts.map((p) => (
                     <li key={`${p.tx}:${p.index}`}>
-                      <CallLine p={p} title={titleOf(q.data.rooms, p.room)} />
+                      <CallLine
+                        p={p}
+                        title={titleOf(q.data.rooms, p.room)}
+                        trade={paper.byKey.get(keyOf(p))}
+                      />
                     </li>
                   ))}
                 </ol>
@@ -183,7 +203,7 @@ function RoomLine({ r }: { r: RoomResult }) {
   );
 }
 
-function CallLine({ p, title }: { p: Post; title: string }) {
+function CallLine({ p, title, trade }: { p: Post; title: string; trade?: PaperTrade }) {
   return (
     <Line to={`/app/rooms/${p.room}`} title={title} time={clock(p.ts)}>
       {p.claim ? <span className="block font-serif text-quote text-ink italic">“{p.claim}”</span> : null}
@@ -199,6 +219,12 @@ function CallLine({ p, title }: { p: Post; title: string }) {
         <Value kind="market" bps={p.mBps} />
         <span aria-hidden>·</span>
         <span>{ptsText(gapPoints(p.qBps, p.mBps))}</span>
+        {trade ? (
+          <>
+            <span aria-hidden>·</span>
+            <TradeText t={trade} />
+          </>
+        ) : null}
         <span aria-hidden>·</span>
         <a
           className="underline decoration-line-strong underline-offset-2 hover:text-ink"
