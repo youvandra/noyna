@@ -18,11 +18,14 @@ import {
 } from "../../lib/api";
 import { clock, nowS, untilText } from "../../lib/time";
 import { gapPts, gapText } from "../room/series";
+import { LatestCalls } from "./LatestCalls";
 import { byGap } from "./order";
+import { RoomSpark } from "./RoomSpark";
 
 // App home and rooms index (T16): the welcome block (two-line headline, actions, mono facts), then
 // rooms taking calls by widest agents-vs-market gap, rooms waiting for World's result, and the
-// latest results. Every number comes from /stats and /rooms.
+// latest results. Every number comes from /stats and /rooms. Between them, the latest calls from
+// every room (/posts), and a mini chart beside each open room (its ticks and agent calls).
 export function HomeView() {
   const rooms = useOpenRooms();
   const scores = useHouseScores();
@@ -80,6 +83,8 @@ export function HomeView() {
           </p>
         ) : null}
 
+        <LatestCalls />
+
         <DateDivider label={copy.shell.openNow} />
         {!rooms.data && !rooms.isError ? <RowsSkeleton rows={3} mark /> : null}
         {rooms.isError && !rooms.data ? (
@@ -97,6 +102,7 @@ export function HomeView() {
               avatar={<RoomAvatar room={r} />}
               name={r.market.title}
               time={`locks in ${untilText(r.lockTs, now)}`}
+              aside={<RoomSpark address={r.address} title={r.market.title} />}
             >
               <GapLine room={r} />
             </MessageRow>

@@ -48,6 +48,9 @@ const roomsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.coerce.number().int().min(0).default(0),
 });
+const postsQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
 const scoreboardQuery = z.object({
   kind: z.enum(["house", "user"]).default("house"),
   window: z.enum(["7d", "all"]).default("all"),
@@ -255,6 +258,13 @@ export function createApp({
       ? schemas.room.parse(d.room)
       : z.array(schemas.roomForecaster).parse(d.forecasters);
   }
+
+  app.get("/posts", async (c) => {
+    const f = postsQuery.safeParse(c.req.query());
+    if (!f.success) return c.json({ error: "Check the filters." }, 400);
+    c.header("Cache-Control", "public, max-age=5");
+    return c.json({ posts: z.array(schemas.feedPost).parse(await q.latestPosts(db, f.data.limit)) });
+  });
 
   app.get("/forecasters/:id", async (c) => {
     const id = address.safeParse(c.req.param("id"));

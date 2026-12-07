@@ -8,6 +8,8 @@ export function MessageRow(props: {
   name: string;
   time?: string;
   to?: string;
+  /** Beside the body, right-aligned: a small chart or badge. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   const body = (
@@ -22,6 +24,7 @@ export function MessageRow(props: {
         </span>
         <span className="text-body text-ink-soft">{props.children}</span>
       </span>
+      {props.aside ? <span className="flex shrink-0 items-center self-center">{props.aside}</span> : null}
     </>
   );
   const cls = "flex gap-3 rounded-card px-3 py-2 transition-colors duration-150 hover:bg-wash-soft";

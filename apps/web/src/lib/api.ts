@@ -1,6 +1,15 @@
 // Reads from the Noyna API (docs/spec/api.md). Every body is parsed with the shared zod schema,
 // so the UI only ever sees the shapes the API promises.
-import { forecasterStats, post, room, roomForecaster, roomResult, stats, tick } from "@app/core/schemas";
+import {
+  feedPost,
+  forecasterStats,
+  post,
+  room,
+  roomForecaster,
+  roomResult,
+  stats,
+  tick,
+} from "@app/core/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { connection } from "./live";
@@ -100,6 +109,17 @@ export function useRoom(address: string) {
   });
 }
 
+const feed = z.object({ posts: z.array(feedPost) });
+
+/** The latest calls across every room (`GET /posts`), for the home strip. */
+export function useLatestPosts(limit = 8) {
+  return useQuery({
+    queryKey: ["posts", "latest", limit],
+    queryFn: () => get(`/posts?limit=${limit}`, feed),
+    refetchInterval: 15_000,
+  });
+}
+
 export type Room = z.infer<typeof room>;
 
 /** Open and before its lock: a call can still be posted. */
@@ -107,6 +127,7 @@ export function isCallable(r: Room, now: number): boolean {
   return r.status === "open" && r.openTs <= now && r.lockTs > now;
 }
 export type Post = z.infer<typeof post>;
+export type FeedPost = z.infer<typeof feedPost>;
 export type Tick = z.infer<typeof tick>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
 export type RoomResult = z.infer<typeof roomResult>;
