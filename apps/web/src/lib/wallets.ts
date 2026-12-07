@@ -91,3 +91,21 @@ export function openInWallet(app: "phantom" | "solflare", url: string, site = ne
     ? `https://phantom.app/ul/browse/${u}?ref=${ref}`
     : `https://solflare.com/ul/v1/browse/${u}?ref=${ref}`;
 }
+
+/**
+ * The address of the wallet used last time on this device, reconnected quietly (only if it
+ * still trusts this site). Null while unknown or when there is none: nothing pops up.
+ */
+export function useMyAddress(): string | null {
+  const wallets = useSolanaWallets();
+  const [address, setAddress] = useState<string | null>(null);
+  useEffect(() => {
+    if (address) return;
+    const w = lastWallet(wallets);
+    if (!w) return;
+    connect(w, true)
+      .then((a) => setAddress(a?.address ?? null))
+      .catch(() => {});
+  }, [wallets, address]);
+  return address;
+}
