@@ -69,6 +69,12 @@ export const post = z.object({
   sE8: z.number().int().nullable(),
 });
 
+/** A post in the latest-calls feed (`GET /posts`): the post plus the room it was made in. */
+export const feedPost = post.extend({
+  roomTitle: z.string(),
+  roomKind: roomKind,
+});
+
 export const scoreLabel = z.enum(["insufficient", "notSignificant", "holdsUp"]);
 
 export const forecasterStats = z.object({
@@ -152,6 +158,7 @@ export type MarketCard = z.infer<typeof marketCard>;
 export type Room = z.infer<typeof room>;
 export type Tick = z.infer<typeof tick>;
 export type Post = z.infer<typeof post>;
+export type FeedPost = z.infer<typeof feedPost>;
 export type ForecasterStats = z.infer<typeof forecasterStats>;
 export type AgentListingOut = z.infer<typeof agentListing>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;

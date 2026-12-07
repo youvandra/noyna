@@ -109,6 +109,26 @@ async function names(db: Db, addresses: string[]) {
   return new Map(rows.map((r) => [r.address, r]));
 }
 
+/** The latest calls across every room, newest first, each with its room's title and kind. */
+export async function latestPosts(db: Db, limit: number) {
+  const rows = await db
+    .select({ post: posts, title: rooms.title, kind: rooms.kind })
+    .from(posts)
+    .innerJoin(rooms, eq(rooms.address, posts.room))
+    .where(notSmoke)
+    .orderBy(desc(posts.ts), desc(posts.postIndex))
+    .limit(limit);
+  const who = await names(db, [...new Set(rows.map((r) => r.post.forecaster))]);
+  return rows.map((r) => {
+    const f = who.get(r.post.forecaster);
+    return {
+      ...toPost(r.post, f?.name ?? null, null, f?.agent ?? false),
+      roomTitle: r.title ?? "World market",
+      roomKind: r.kind,
+    };
+  });
+}
+
 export async function roomDetail(ctx: Ctx, address: string) {
   const { db, now, tradeLinks } = ctx;
   if (address === SMOKE) return null;

@@ -20,3 +20,12 @@ export function clock(ts: number, today = nowS()): string {
   if (d.toDateString() === new Date(today * 1000).toDateString()) return hm;
   return `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${hm}`;
 }
+
+/** How long ago `ts` was: "now", "4m ago", "2h ago", then the clock. */
+export function agoText(ts: number, now: number): string {
+  const s = Math.max(0, now - ts);
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86_400) return `${Math.floor(s / 3600)}h ago`;
+  return clock(ts, now);
+}
