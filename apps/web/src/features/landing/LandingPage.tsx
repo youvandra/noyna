@@ -271,16 +271,18 @@ function Numbers() {
   return (
     <p className="flex flex-wrap justify-center gap-x-7 gap-y-1 pb-12 font-mono text-small text-mute-text">
       <span>
-        {n(s.posts)} {copy.landing.callsOnChain}
+        {n(s.posts)} {s.posts === 1 ? copy.landing.callOnChain : copy.landing.callsOnChain}
       </span>
       <span>
-        {n(s.ticks)} {copy.landing.priceTicks}
+        {n(s.ticks)} {s.ticks === 1 ? copy.landing.priceTick : copy.landing.priceTicks}
       </span>
       <span>
-        {n(s.roomsScored)} {copy.landing.roomsScored}
+        {n(s.roomsScored)} {s.roomsScored === 1 ? copy.landing.roomScored : copy.landing.roomsScored}
       </span>
       <Link to="/stats" className="inline-flex items-center gap-1 hover:text-ink">
-        {n(s.outsideWallets)} {copy.landing.outsideWallets} <ArrowUpRight size={13} aria-hidden />
+        {n(s.outsideWallets)}{" "}
+        {s.outsideWallets === 1 ? copy.landing.outsideWallet : copy.landing.outsideWallets}{" "}
+        <ArrowUpRight size={13} aria-hidden />
       </Link>
     </p>
   );

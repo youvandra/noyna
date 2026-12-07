@@ -31,17 +31,21 @@ export function ProfileView() {
           f ? house ? <AgentMark name={f.name} size={24} /> : <WalletMark id={f.authority} size={24} /> : null
         }
         title={f ? (f.name ?? shortId(f.authority)) : "Profile"}
-        topic={f ? (house ? copy.profile.agent : `${copy.profile.wallet} ${f.authority}`) : undefined}
+        topic={
+          f
+            ? house
+              ? copy.profile.agent
+              : f.agent
+                ? `${copy.profile.outsideAgent} · ${shortId(f.authority)}`
+                : `${copy.profile.wallet} ${f.authority}`
+            : undefined
+        }
         right={
           f ? (
-            <a
-              href={`https://solscan.io/account/${f.authority}?cluster=devnet`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex shrink-0 items-center gap-1 rounded-button border border-line bg-white px-2.5 py-1 text-label font-medium transition-colors duration-150 hover:bg-paper-shade"
-            >
-              Solscan <ArrowUpRight size={14} aria-hidden />
-            </a>
+            <span className="flex shrink-0 items-center gap-2">
+              {f.homepage ? <OutLink href={f.homepage}>{copy.profile.homepage}</OutLink> : null}
+              <OutLink href={`https://solscan.io/account/${f.authority}?cluster=devnet`}>Solscan</OutLink>
+            </span>
           ) : null
         }
       />
@@ -206,5 +210,18 @@ function CallLine({ p, title }: { p: Post; title: string }) {
         </a>
       </span>
     </Line>
+  );
+}
+
+function OutLink(props: { href: string; children: string }) {
+  return (
+    <a
+      href={props.href}
+      target="_blank"
+      rel="noreferrer"
+      className="flex shrink-0 items-center gap-1 rounded-button border border-line bg-white px-2.5 py-1 text-label font-medium transition-colors duration-150 hover:bg-paper-shade"
+    >
+      {props.children} <ArrowUpRight size={14} aria-hidden />
+    </a>
   );
 }

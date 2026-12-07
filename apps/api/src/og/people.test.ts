@@ -7,6 +7,8 @@ const f: ForecasterStats = {
   address: "Dpr5MRNktAR5fD7pVWwXL4dc37V9UkFV1E3KvYYiqKZs",
   authority: "AsxoZCzgNBZaozhbU1LYLHPVujcD3JcMStGb4yJP6ixw",
   kind: "house",
+  agent: false,
+  homepage: null,
   name: "CrossMarket",
   rooms: 6,
   roomsPosted: 4,

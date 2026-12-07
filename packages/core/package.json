@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent": "./src/agent.ts",
     "./alert": "./src/alert.ts",
     "./board": "./src/board.ts",
     "./copy": "./src/copy.ts",

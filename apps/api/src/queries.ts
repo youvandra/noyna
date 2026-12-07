@@ -2,7 +2,7 @@
 import { relayer } from "@app/config/constants";
 import { current } from "@app/config/deployments";
 import type { ForecasterStats, Stats } from "@app/core/schemas";
-import { type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
+import { agents, type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
 import { and, asc, count, desc, eq, gte, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { type ForecasterRow, type ScoredRow, toPost, toRoom, toRoomForecaster, toStats } from "./shape";
 
@@ -85,9 +85,27 @@ export async function listRooms({ db, now, tradeLinks }: Ctx, f: RoomFilter) {
   };
 }
 
+/**
+ * Lays outside-agent listings over forecaster rows: a listed wallet takes its listed name and
+ * `agent: true`. House agents keep their on-chain names; a house wallet cannot be listed.
+ */
+async function listed(db: Db, rows: ForecasterRow[]): Promise<ForecasterRow[]> {
+  const users = rows.filter((r) => r.kind === "user").map((r) => r.authority);
+  if (!users.length) return rows;
+  const found = await db.select().from(agents).where(inArray(agents.authority, users));
+  const by = new Map(found.map((a) => [a.authority, a]));
+  return rows.map((r) => {
+    const a = r.kind === "user" ? by.get(r.authority) : undefined;
+    return a ? { ...r, name: a.name, agent: true, homepage: a.homepage } : r;
+  });
+}
+
 async function names(db: Db, addresses: string[]) {
   if (!addresses.length) return new Map<string, ForecasterRow>();
-  const rows = await db.select().from(forecasters).where(inArray(forecasters.address, addresses));
+  const rows = await listed(
+    db,
+    await db.select().from(forecasters).where(inArray(forecasters.address, addresses)),
+  );
   return new Map(rows.map((r) => [r.address, r]));
 }
 
@@ -107,7 +125,12 @@ export async function roomDetail(ctx: Ctx, address: string) {
   return {
     room: toRoom(r, counts.get(address) ?? NO_COUNTS, now, tradeLinks),
     posts: p.map((x) =>
-      toPost(x, who.get(x.forecaster)?.name ?? null, sByForecaster.get(x.forecaster) ?? null),
+      toPost(
+        x,
+        who.get(x.forecaster)?.name ?? null,
+        sByForecaster.get(x.forecaster) ?? null,
+        who.get(x.forecaster)?.agent ?? false,
+      ),
     ),
     ticks: t.map((x) => ({ room: x.room, ts: x.ts, mBps: x.mBps, sourceHash: x.sourceHash, tx: x.tx })),
     forecasters: fr.map((x) => toRoomForecaster(x, who.get(x.forecaster))),
@@ -165,11 +188,12 @@ async function postCounts(db: Db, addresses: string[]) {
  */
 export async function forecasterDetail(ctx: Ctx, id: string) {
   const { db, now, tradeLinks } = ctx;
-  const [f] = await db
+  const [row] = await db
     .select()
     .from(forecasters)
     .where(or(eq(forecasters.address, id), eq(forecasters.authority, id)));
-  if (!f) return null;
+  if (!row) return null;
+  const f: ForecasterRow = (await listed(db, [row]))[0] ?? row;
   const [scored, all, own, k, pc] = await Promise.all([
     scoredRows(db, [f.address], null),
     db
@@ -206,17 +230,24 @@ export async function forecasterDetail(ctx: Ctx, id: string) {
       sE8: r.scored ? r.s : null,
       late: r.late,
     })),
-    posts: own.map((p) => toPost(p, f.name, sByRoom.get(p.room) ?? null)),
+    posts: own.map((p) => toPost(p, f.name, sByRoom.get(p.room) ?? null, f.agent ?? false)),
   };
 }
 
+/**
+ * `house` is the Agents tab: house agents and listed outside agents, side by side. `user` is the
+ * People tab: every other wallet.
+ */
 export async function scoreboardRows(
   db: Db,
   kind: "house" | "user",
   sinceTs: number | null,
   isRanked: (s: ForecasterStats) => boolean,
 ) {
-  const fs = await db.select().from(forecasters).where(eq(forecasters.kind, kind));
+  const all = await listed(db, await db.select().from(forecasters));
+  const fs = all.filter((f) =>
+    kind === "house" ? f.kind === "house" || f.agent : f.kind === "user" && !f.agent,
+  );
   const ids = fs.map((f) => f.address);
   const [rows, k, pc] = await Promise.all([
     ids.length ? scoredRows(db, ids, sinceTs) : Promise.resolve([]),
@@ -327,5 +358,17 @@ export async function postAt(db: Db, tx: string, ix: number) {
     .where(and(eq(posts.tx, tx), eq(posts.ix, ix)));
   if (!p) return null;
   const who = await names(db, [p.forecaster]);
-  return toPost(p, who.get(p.forecaster)?.name ?? null, null);
+  return toPost(p, who.get(p.forecaster)?.name ?? null, null, who.get(p.forecaster)?.agent ?? false);
+}
+
+export async function agentList(db: Db) {
+  return db
+    .select({
+      authority: agents.authority,
+      name: agents.name,
+      homepage: agents.homepage,
+      listedAt: agents.listedAt,
+    })
+    .from(agents)
+    .orderBy(asc(agents.listedAt));
 }

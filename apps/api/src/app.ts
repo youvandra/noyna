@@ -13,6 +13,7 @@ import type { Db, LiveEvent } from "@app/db";
 import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { listAgent } from "./agents";
 import type { CountryOf } from "./geo";
 import { type Meta, withMeta } from "./og/page";
 import { boardSvg, profileSvg } from "./og/people";
@@ -278,6 +279,15 @@ export function createApp({
   app.get("/stats", async (c) => {
     c.header("Cache-Control", "public, max-age=30");
     return c.json(schemas.stats.parse(await q.stats(db, now(), relaySalt)));
+  });
+
+  app.get("/agents", async (c) => {
+    return c.json({ agents: z.array(schemas.agentListing).parse(await q.agentList(db)) });
+  });
+
+  app.post("/agents", async (c) => {
+    const r = await listAgent(db, await c.req.json().catch(() => null), now());
+    return c.json(r.body, r.status);
   });
 
   app.post("/calls", async (c) => {

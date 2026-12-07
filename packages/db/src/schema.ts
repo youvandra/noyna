@@ -12,6 +12,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -196,3 +197,21 @@ export const botState = pgTable("bot_state", {
   name: text("name").primaryKey(),
   value: text("value").notNull(),
 });
+
+/**
+ * Outside agents: wallets that listed themselves with a signed line (`@app/core/agent`). Written
+ * by the API; like relay_log, the chain cannot rebuild it, so the signed line is kept as proof.
+ */
+export const agents = pgTable(
+  "agents",
+  {
+    authority: text("authority").primaryKey(),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    homepage: text("homepage"),
+    listedAt: n64("listed_at").notNull(),
+    message: text("message").notNull(),
+    signature: text("signature").notNull(),
+  },
+  (t) => [uniqueIndex("agents_name_key").on(t.nameKey)],
+);

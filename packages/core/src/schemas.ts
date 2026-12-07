@@ -56,6 +56,7 @@ export const post = z.object({
   authority: address,
   kind: forecasterKind,
   name: z.string().nullable(),
+  agent: z.boolean().default(false),
   via: z.enum(["direct", "signed"]),
   ts: unix,
   index: z.number().int().nonnegative(),
@@ -75,6 +76,9 @@ export const forecasterStats = z.object({
   authority: address,
   kind: forecasterKind,
   name: z.string().nullable(),
+  /** A wallet that listed itself as an outside agent (bring-your-agent.md). */
+  agent: z.boolean().default(false),
+  homepage: z.string().nullable().default(null),
   rooms: z.number().int().nonnegative(),
   roomsPosted: z.number().int().nonnegative(),
   roomsRight: z.number().int().nonnegative(),
@@ -91,6 +95,7 @@ export const forecasterStats = z.object({
 export const roomForecaster = z.object({
   forecaster: address,
   name: z.string().nullable(),
+  agent: z.boolean().default(false),
   kind: forecasterKind,
   qBps: bps.nullable(),
   late: z.boolean(),
@@ -120,6 +125,19 @@ export const stats = z.object({
   cluster: z.enum(["devnet", "mainnet-beta"]),
 });
 
+/** POST /agents: the signed listing line (`@app/core/agent`) and its base58 signature. */
+export const agentRequest = z.object({
+  message: z.string().max(400),
+  signature: z.string().min(64).max(100),
+});
+
+export const agentListing = z.object({
+  authority: address,
+  name: z.string(),
+  homepage: z.string().nullable(),
+  listedAt: unix,
+});
+
 export const callRequest = z.object({
   authority: address,
   room: address,
@@ -135,6 +153,7 @@ export type Room = z.infer<typeof room>;
 export type Tick = z.infer<typeof tick>;
 export type Post = z.infer<typeof post>;
 export type ForecasterStats = z.infer<typeof forecasterStats>;
+export type AgentListingOut = z.infer<typeof agentListing>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
 export type RoomResult = z.infer<typeof roomResult>;
 export type Stats = z.infer<typeof stats>;
