@@ -26,6 +26,9 @@ export function ProfileView() {
   const f = q.data?.forecaster;
   const house = f?.kind === "house";
   const paper = usePaper(q.data?.posts, q.data?.rooms);
+  // Rooms it called first; the rooms it is enrolled in but never called fold away.
+  const called = q.data?.rooms.filter((r) => r.qBps !== null) ?? [];
+  const silent = q.data?.rooms.filter((r) => r.qBps === null) ?? [];
   return (
     <>
       <ChannelBar
@@ -83,18 +86,6 @@ export function ProfileView() {
             ) : (
               <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
             )}
-            <DateDivider label={countOf(q.data.rooms.length, "room")} />
-            {q.data.rooms.length ? (
-              <ul className="-mx-3 flex flex-col">
-                {q.data.rooms.map((r) => (
-                  <li key={r.room.address}>
-                    <RoomLine r={r} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-small text-mute-text">{copy.profile.noRooms}</p>
-            )}
             {q.data.posts.length ? (
               <>
                 <DateDivider label={`${f.posts} ${f.posts === 1 ? "call" : "calls"}`} />
@@ -110,6 +101,32 @@ export function ProfileView() {
                   ))}
                 </ol>
               </>
+            ) : null}
+            <DateDivider label={countOf(called.length, "room called", "rooms called")} />
+            {called.length ? (
+              <ul className="-mx-3 flex flex-col">
+                {called.map((r) => (
+                  <li key={r.room.address}>
+                    <RoomLine r={r} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-small text-mute-text">{copy.profile.noRooms}</p>
+            )}
+            {silent.length ? (
+              <details className="group mt-2">
+                <summary className="cursor-pointer text-small text-mute-text hover:text-ink">
+                  {copy.profile.silentRooms(silent.length)}
+                </summary>
+                <ul className="-mx-3 mt-1 flex flex-col">
+                  {silent.map((r) => (
+                    <li key={r.room.address}>
+                      <RoomLine r={r} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </>
         ) : null}

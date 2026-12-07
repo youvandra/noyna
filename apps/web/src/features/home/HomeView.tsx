@@ -1,48 +1,32 @@
-import { copy, countOf } from "@app/core/copy";
+import { copy } from "@app/core/copy";
 import { BookOpen, ChartNoAxesColumn, Hash, PenLine } from "lucide-react";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider, MessageRow } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
-import { LogoMark } from "../../components/ui/Logo";
 import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
-import {
-  isCallable,
-  type Room,
-  useFinishedRooms,
-  useHouseScores,
-  useOpenRooms,
-  useStats,
-} from "../../lib/api";
+import { isCallable, type Room, useFinishedRooms, useHouseScores, useOpenRooms } from "../../lib/api";
 import { clock, nowS, untilText } from "../../lib/time";
 import { gapPts, gapText } from "../room/series";
+import { AgentsCard } from "./AgentsCard";
 import { LatestCalls } from "./LatestCalls";
 import { byGap } from "./order";
 import { RoomSpark } from "./RoomSpark";
+import { StatTiles } from "./StatTiles";
 
-// App home and rooms index (T16): the welcome block (two-line headline, actions, mono facts), then
-// rooms taking calls by widest agents-vs-market gap, rooms waiting for World's result, and the
-// latest results. Every number comes from /stats and /rooms. Between them, the latest calls from
-// every room (/posts), and a mini chart beside each open room (its ticks and agent calls).
+// App home and rooms index (T16): a one-line welcome with the actions, number tiles, then two
+// columns. Left: rooms taking calls by widest agents-vs-market gap (each with a mini chart), rooms
+// waiting for World's result, the latest results. Right: the house agents with their paper P&L
+// and the latest calls from every room (/posts); on narrow screens the calls come first instead.
 export function HomeView() {
   const rooms = useOpenRooms();
   const scores = useHouseScores();
-  const stats = useStats();
   const now = nowS();
   const finished = useFinishedRooms();
   const callable = byGap(rooms.data?.filter((r) => isCallable(r, now)) ?? []);
   const first = callable[0];
-  const facts = stats.data
-    ? [
-        stats.data.cluster,
-        `${countOf(callable.length, "room")} ${copy.shell.takingCalls}`,
-        countOf(stats.data.posts, "call").replace(/^\d+/, (n) => Number(n).toLocaleString("en-US")),
-        countOf(stats.data.ticks, "price tick").replace(/^\d+/, (n) => Number(n).toLocaleString("en-US")),
-        `${countOf(stats.data.roomsScored, "room")} scored`,
-      ]
-    : [];
 
   return (
     <>
@@ -54,107 +38,116 @@ export function HomeView() {
         right={<AgentStack names={scores.data?.map((s) => s.name) ?? []} />}
       />
 
-      <div className="flex max-w-180 flex-col px-9 pt-10 pb-16 max-sm:px-4">
-        <LogoMark height={32} className="text-ink" />
-        <h2 className="mt-6 text-display font-medium">
-          {copy.shell.headline}
-          <br />
-          <span className="font-serif font-normal italic tracking-tight">{copy.shell.headlineSerif}</span>
-        </h2>
-        <p className="mt-5 max-w-150 text-body text-ink-soft">{copy.shell.intro}</p>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <ButtonLink to="/app/scores" icon={ChartNoAxesColumn}>
-            {copy.shell.seeScores}
-          </ButtonLink>
-          <ButtonLink to="/docs/how-scores-work" icon={BookOpen}>
-            {copy.methodology}
-          </ButtonLink>
-          {first ? (
-            <ButtonLink to={`/app/rooms/${first.address}`} variant="primary" icon={PenLine}>
-              {copy.makeCall}
+      <div className="flex max-w-300 flex-col px-9 pt-8 pb-16 max-sm:px-4 max-sm:pt-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h2 className="text-lead font-medium">
+              {copy.shell.headline}{" "}
+              <span className="font-serif font-normal italic tracking-tight">{copy.shell.headlineSerif}</span>
+            </h2>
+            <p className="mt-1 text-small text-ink-soft">{copy.shell.intro}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {first ? (
+              <ButtonLink to={`/app/rooms/${first.address}`} variant="primary" icon={PenLine}>
+                {copy.makeCall}
+              </ButtonLink>
+            ) : null}
+            <ButtonLink to="/app/scores" icon={ChartNoAxesColumn}>
+              {copy.shell.seeScores}
             </ButtonLink>
-          ) : null}
+            <ButtonLink to="/docs/how-scores-work" icon={BookOpen}>
+              {copy.methodology}
+            </ButtonLink>
+          </div>
         </div>
-        {facts.length ? (
-          <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-meta text-mute-text">
-            {facts.map((f) => (
-              <span key={f}>{f}</span>
-            ))}
-          </p>
-        ) : null}
-
-        <LatestCalls />
-
-        <DateDivider label={copy.shell.openNow} />
-        {!rooms.data && !rooms.isError ? <RowsSkeleton rows={3} mark /> : null}
-        {rooms.isError && !rooms.data ? (
-          <p className="text-small text-mute-text">{copy.shell.loadFailed}</p>
-        ) : null}
-        {rooms.data && !callable.length ? (
-          <p className="text-small text-mute-text">{copy.shell.noRooms}</p>
-        ) : null}
-        {callable.length > 1 ? <p className="mb-1 text-meta text-mute-text">{copy.index.byGap}</p> : null}
-        <div className="-mx-3 flex flex-col">
-          {callable.map((r) => (
-            <MessageRow
-              key={r.address}
-              to={`/app/rooms/${r.address}`}
-              avatar={<RoomAvatar room={r} />}
-              name={r.market.title}
-              time={`locks in ${untilText(r.lockTs, now)}`}
-              aside={<RoomSpark address={r.address} title={r.market.title} />}
-            >
-              <GapLine room={r} />
-            </MessageRow>
-          ))}
+        <div className="mt-5">
+          <StatTiles callable={callable} />
         </div>
 
-        {finished.closed.data?.length ? (
-          <>
-            <DateDivider label={copy.index.waiting} />
+        <div className="mt-4 grid gap-x-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <div className="xl:hidden">
+              <LatestCalls />
+            </div>
+            <DateDivider label={copy.shell.openNow} />
+            {!rooms.data && !rooms.isError ? <RowsSkeleton rows={3} mark /> : null}
+            {rooms.isError && !rooms.data ? (
+              <p className="text-small text-mute-text">{copy.shell.loadFailed}</p>
+            ) : null}
+            {rooms.data && !callable.length ? (
+              <p className="text-small text-mute-text">{copy.shell.noRooms}</p>
+            ) : null}
+            {callable.length > 1 ? <p className="mb-1 text-meta text-mute-text">{copy.index.byGap}</p> : null}
             <div className="-mx-3 flex flex-col">
-              {finished.closed.data.map((r) => (
+              {callable.map((r) => (
                 <MessageRow
                   key={r.address}
                   to={`/app/rooms/${r.address}`}
                   avatar={<RoomAvatar room={r} />}
                   name={r.market.title}
-                  time={`closed ${clock(r.closeTs)}`}
+                  time={`locks in ${untilText(r.lockTs, now)}`}
+                  aside={<RoomSpark address={r.address} title={r.market.title} />}
                 >
                   <GapLine room={r} />
                 </MessageRow>
               ))}
             </div>
-          </>
-        ) : null}
 
-        {finished.resolved.data?.length ? (
-          <>
-            <DateDivider label={copy.index.results} />
-            <div className="-mx-3 flex flex-col">
-              {finished.resolved.data.map((r) => (
-                <MessageRow
-                  key={r.address}
-                  to={`/app/rooms/${r.address}`}
-                  avatar={<RoomAvatar room={r} />}
-                  name={r.market.title}
-                  time={`closed ${clock(r.closeTs)}`}
-                >
-                  <span className="font-medium text-ink">
-                    {r.status === "void"
-                      ? copy.roomVoid
-                      : (r.outcomeBps ?? 0) >= 5000
-                        ? copy.room.resolvedYes
-                        : copy.room.resolvedNo}
-                  </span>
-                  {" · "}
-                  {r.posts} {r.posts === 1 ? "call" : "calls"}
-                  {r.kind === "control" ? ` · ${copy.controlRoom}` : ""}
-                </MessageRow>
-              ))}
+            {finished.closed.data?.length ? (
+              <>
+                <DateDivider label={copy.index.waiting} />
+                <div className="-mx-3 flex flex-col">
+                  {finished.closed.data.map((r) => (
+                    <MessageRow
+                      key={r.address}
+                      to={`/app/rooms/${r.address}`}
+                      avatar={<RoomAvatar room={r} />}
+                      name={r.market.title}
+                      time={`closed ${clock(r.closeTs)}`}
+                    >
+                      <GapLine room={r} />
+                    </MessageRow>
+                  ))}
+                </div>
+              </>
+            ) : null}
+
+            {finished.resolved.data?.length ? (
+              <>
+                <DateDivider label={copy.index.results} />
+                <div className="-mx-3 flex flex-col">
+                  {finished.resolved.data.map((r) => (
+                    <MessageRow
+                      key={r.address}
+                      to={`/app/rooms/${r.address}`}
+                      avatar={<RoomAvatar room={r} />}
+                      name={r.market.title}
+                      time={`closed ${clock(r.closeTs)}`}
+                    >
+                      <span className="font-medium text-ink">
+                        {r.status === "void"
+                          ? copy.roomVoid
+                          : (r.outcomeBps ?? 0) >= 5000
+                            ? copy.room.resolvedYes
+                            : copy.room.resolvedNo}
+                      </span>
+                      {" · "}
+                      {r.posts} {r.posts === 1 ? "call" : "calls"}
+                      {r.kind === "control" ? ` · ${copy.controlRoom}` : ""}
+                    </MessageRow>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+          <aside className="flex min-w-0 flex-col gap-4 max-xl:mt-6 xl:sticky xl:top-16 xl:self-start">
+            <AgentsCard />
+            <div className="max-xl:hidden">
+              <LatestCalls />
             </div>
-          </>
-        ) : null}
+          </aside>
+        </div>
       </div>
     </>
   );

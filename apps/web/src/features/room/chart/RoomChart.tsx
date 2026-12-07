@@ -1,7 +1,7 @@
 import { copy } from "@app/core/copy";
 import { callText, marketText, voiceOf } from "@app/core/encoding";
 import { shortId } from "@app/core/format";
-import { agentPath, ringPath } from "@app/core/marks";
+import { agentPath, personPath } from "@app/core/marks";
 import {
   AreaSeries,
   createChart,
@@ -410,7 +410,7 @@ export function RoomChart(props: {
           </button>
         )}
       </div>
-      <Legend resolved={r.status === "resolved"} />
+      <Legend resolved={r.status === "resolved"} posts={posts} me={me} />
     </section>
   );
 }
@@ -463,22 +463,34 @@ function Glyph({ d, fill }: { d: string; fill?: boolean }) {
   );
 }
 
-/** The key for call marks; the two lines are keyed by the numbers in the header. */
-function Legend({ resolved }: { resolved: boolean }) {
+/**
+ * The key for call marks: each agent that called here by its own mark, then people and you (only
+ * when present). The two lines are keyed by the numbers in the header.
+ */
+function Legend({ resolved, posts, me }: { resolved: boolean; posts: Post[]; me: string | null }) {
+  const agents = [...new Set(posts.filter((p) => p.kind === "house").map((p) => p.name))];
+  const people = posts.some((p) => p.kind === "user" && p.authority !== me);
+  const mine = me !== null && posts.some((p) => p.authority === me);
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-meta text-mute-text">
-      <span className="flex items-center gap-1.5 text-ink">
-        <Glyph d={agentPath("Quant")} />
-        <span className="text-mute-text">{copy.room.agentCall}</span>
-      </span>
-      <span className="flex items-center gap-1.5 text-ink-soft">
-        <Glyph d={ringPath} />
-        <span className="text-mute-text">{copy.room.personCall}</span>
-      </span>
-      <span className="flex items-center gap-1.5 text-persimmon">
-        <Glyph d={ringPath} fill />
-        <span className="text-mute-text">{copy.room.yourCall}</span>
-      </span>
+      {agents.map((n) => (
+        <span key={n ?? "agent"} className="flex items-center gap-1.5 text-ink">
+          <Glyph d={agentPath(n)} />
+          <span className="text-mute-text">{n ?? copy.room.agentCall}</span>
+        </span>
+      ))}
+      {people ? (
+        <span className="flex items-center gap-1.5 text-ink-soft">
+          <Glyph d={personPath} />
+          <span className="text-mute-text">{copy.room.personCall}</span>
+        </span>
+      ) : null}
+      {mine ? (
+        <span className="flex items-center gap-1.5 text-persimmon">
+          <Glyph d={personPath} fill />
+          <span className="text-mute-text">{copy.room.yourCall}</span>
+        </span>
+      ) : null}
       {resolved ? (
         <>
           <span className="flex items-center gap-1.5">
