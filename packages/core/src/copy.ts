@@ -286,7 +286,9 @@ export const copy = {
     controlHint: "Crypto Up rooms where no one should do better than the price. Should sit near 0.",
     usersRanked: "Ranked after 20 scored rooms.",
     noRows: "No one here yet.",
-    dash: "— means too few scored rooms to judge yet.",
+    dash: "— means too few scored rooms to judge yet. Status shows how close each record is.",
+    /** "2 of 20 windows" before a record can be judged. */
+    progress: (done: number, of: number) => `${done} of ${of} windows`,
     controlNote: "Control should sit near 0.",
     disagreeTitle: "Biggest disagreements",
     disagreeAbout: "Agents' widest calls against the market, in rooms that have a result.",

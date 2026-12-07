@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anyDash, cells, DASH, mainScore } from "./board";
+import { anyDash, cells, DASH, mainScore, progress } from "./board";
 import type { ForecasterStats } from "./schemas";
 
 const base: ForecasterStats = {
@@ -21,6 +21,14 @@ const base: ForecasterStats = {
   label: "insufficient",
   controlMeanE8: null,
 };
+
+describe("progress", () => {
+  it("counts windows toward a label, and stops once judged", () => {
+    expect(progress({ ...base, effectiveWindows: 2.7 })).toEqual({ done: 2, of: 20 });
+    expect(progress({ ...base, effectiveWindows: 31 })).toEqual({ done: 20, of: 20 });
+    expect(progress({ ...base, label: "notSignificant", effectiveWindows: 25 })).toBeNull();
+  });
+});
 
 describe("score cells", () => {
   it("shows a dash, not zeros, before anything is scored", () => {

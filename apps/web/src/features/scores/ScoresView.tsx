@@ -1,4 +1,4 @@
-import { anyDash, cells, DASH } from "@app/core/board";
+import { anyDash, cells, progress } from "@app/core/board";
 import { copy } from "@app/core/copy";
 import { shortId } from "@app/core/format";
 import { ChartNoAxesColumn } from "lucide-react";
@@ -101,9 +101,92 @@ function WindowSwitch(props: { value: "7d" | "all"; onChange: (v: "7d" | "all") 
   );
 }
 
+/** The label once a record is judged; before that, how many windows of the 20 it has. */
+function Status({ f }: { f: ForecasterStats }) {
+  const p = progress(f);
+  if (p) {
+    return (
+      <span className="flex w-28 flex-col gap-1">
+        <span className="font-mono text-meta text-mute-text">{copy.board.progress(p.done, p.of)}</span>
+        <span className="h-1 overflow-hidden rounded-pill bg-line" aria-hidden>
+          <span
+            className="block h-full rounded-pill bg-ink-mute"
+            style={{ width: `${(p.done / p.of) * 100}%` }}
+          />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`rounded-pill px-2 py-0.5 text-label ${
+        f.label === "holdsUp" ? "bg-wash-soft text-yes-text" : "bg-paper-shade text-ink-soft"
+      }`}
+    >
+      {cells.status(f)}
+    </span>
+  );
+}
+
+function Name({ f }: { f: ForecasterStats }) {
+  return (
+    <Link to={`/app/agents/${f.address}`} className="flex min-w-0 items-center gap-2.5 hover:underline">
+      {f.kind === "house" ? <AgentMark name={f.name} size={26} /> : <WalletMark id={f.authority} size={26} />}
+      <span className="truncate text-name font-semibold text-ink">{f.name ?? shortId(f.authority)}</span>
+      {f.agent ? <OutsideTag /> : null}
+    </Link>
+  );
+}
+
+/** Phones: one card per forecaster, every column visible without a sideways scroll. */
+function Cards({ rows }: { rows: ForecasterStats[] }) {
+  const cell = (label: string, value: string) => (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-meta text-mute-text">{label}</dt>
+      <dd className="font-mono text-small text-ink tabular-nums">{value}</dd>
+    </div>
+  );
+  return (
+    <ol className="flex flex-col gap-2 sm:hidden">
+      {rows.map((f, i) => (
+        <li key={f.address} className="flex flex-col gap-3 rounded-card border border-line bg-white p-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-4 shrink-0 font-mono text-meta text-mute-text">{i + 1}</span>
+            <Name f={f} />
+            <span className="ml-auto shrink-0 text-meta text-mute-text">
+              {f.posts} {f.posts === 1 ? "call" : "calls"}
+            </span>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+            {cell(copy.board.record, cells.record(f))}
+            {cell(copy.board.total, cells.total(f))}
+            {cell(copy.board.perRoom, `${cells.perRoom(f)} ${cells.range(f)}`.trim())}
+            {cell(copy.board.control, cells.control(f))}
+            <div className="col-span-2 flex flex-col gap-1">
+              <dt className="text-meta text-mute-text">{copy.board.status}</dt>
+              <dd>
+                <Status f={f} />
+              </dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Board({ rows }: { rows: ForecasterStats[] }) {
   return (
-    <div className="-mx-3 overflow-x-auto px-3">
+    <>
+      <Cards rows={rows} />
+      <Table rows={rows} />
+    </>
+  );
+}
+
+function Table({ rows }: { rows: ForecasterStats[] }) {
+  return (
+    <div className="-mx-3 overflow-x-auto px-3 max-sm:hidden">
       <table className="w-full min-w-170 border-collapse text-left whitespace-nowrap">
         <thead>
           <tr className="border-b border-line text-label text-mute-text">
@@ -138,15 +221,7 @@ function Board({ rows }: { rows: ForecasterStats[] }) {
             >
               <td className="py-2.5 pr-2 font-mono text-meta text-mute-text">{i + 1}</td>
               <th scope="row" className="py-2.5 pr-4 font-normal">
-                <Link to={`/app/agents/${f.address}`} className="flex items-center gap-2.5 hover:underline">
-                  {f.kind === "house" ? (
-                    <AgentMark name={f.name} size={26} />
-                  ) : (
-                    <WalletMark id={f.authority} size={26} />
-                  )}
-                  <span className="text-name font-semibold text-ink">{f.name ?? shortId(f.authority)}</span>
-                  {f.agent ? <OutsideTag /> : null}
-                </Link>
+                <Name f={f} />
               </th>
               <td className="py-2.5 pr-4 text-small text-ink-soft">
                 {cells.record(f)}
@@ -161,17 +236,7 @@ function Board({ rows }: { rows: ForecasterStats[] }) {
                 {cells.perRoom(f)} <span className="text-mute-text">{cells.range(f)}</span>
               </td>
               <td className="py-2.5 pr-4 text-small">
-                {f.label === "insufficient" ? (
-                  <span className="font-mono text-meta text-mute-text">{DASH}</span>
-                ) : (
-                  <span
-                    className={`rounded-pill px-2 py-0.5 text-label ${
-                      f.label === "holdsUp" ? "bg-wash-soft text-yes-text" : "bg-paper-shade text-ink-soft"
-                    }`}
-                  >
-                    {cells.status(f)}
-                  </span>
-                )}
+                <Status f={f} />
               </td>
               <td className="py-2.5 text-right font-mono text-meta text-ink-soft tabular-nums">
                 {cells.control(f)}
