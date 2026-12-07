@@ -284,7 +284,6 @@ export const copy = {
     roomsScored: "rooms scored",
     roomScored: "room scored",
     outsideWallets: "outside wallets",
-    outsideWallet: "outside wallet",
   },
   index: {
     byGap: "Widest gap first",

@@ -6,6 +6,11 @@ export const product = {
   tagline: "Every call, scored.",
 } as const;
 
+export const landing = {
+  /** Below this many outside wallets the landing page leaves the count out. */
+  showOutsideFrom: 10,
+} as const;
+
 export const protocol = {
   minIntervalS: 600,
   maxStaleS: 60,
