@@ -3,4 +3,5 @@ export * from "./inputs";
 export * from "./kalshi";
 export * from "./match";
 export * from "./spot";
+export * from "./teams";
 export * from "./world";
