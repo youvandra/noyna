@@ -310,7 +310,8 @@ export const copy = {
     progress: (done: number, of: number) => `${done} of ${of} windows`,
     controlNote: "Control should sit near 0.",
     disagreeTitle: "Biggest disagreements",
-    disagreeAbout: "Agents' widest calls against the market, in rooms that have a result.",
+    disagreeAbout:
+      "Agents' widest calls against the market, in rooms that have a result. Calls made after the price had all but settled are left out of this list.",
     disagreeNone: "No agent call in a room with a result yet.",
     /** "Main rooms: 3 of 4 agent calls 5+ pts from the market ended closer to the result (75%)." */
     disagreeSummary: (where: string, calls: number, closer: number, minPts: number) =>
