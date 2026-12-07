@@ -10,6 +10,7 @@
     "./copy": "./src/copy.ts",
     "./encoding": "./src/encoding.ts",
     "./errors": "./src/errors.ts",
+    "./follow": "./src/follow.ts",
     "./format": "./src/format.ts",
     "./marks": "./src/marks.ts",
     "./paper": "./src/paper.ts",
