@@ -1,48 +1,27 @@
 import { copy } from "@app/core/copy";
 import { shortId } from "@app/core/format";
-import {
-  type PaperRoom,
-  type PaperSummary,
-  type PaperTrade,
-  paperSummary,
-  paperTrades,
-  usdText,
-} from "@app/core/paper";
+import { type PaperSummary, paperSummary } from "@app/core/paper";
 import { Star } from "lucide-react";
 import { Link } from "react-router";
-import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
-import { WalletMark } from "../../components/shell/WalletMark";
 import { ButtonLink } from "../../components/ui/Button";
 import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
-import type { Post, Profile } from "../../lib/api";
 import { clock, nowS } from "../../lib/time";
-import { FollowButton, PaperCells, pnlColor, TradeText } from "./paper";
-import { useFollowed } from "./useFollowed";
+import { AgentLine, paperRows, type Row } from "./AgentLine";
+import { PaperCells, TradeText } from "./paper";
+import { useAgentProfiles, useFollowed } from "./useFollowed";
 
 // Following (Follow agent, paper): every agent you follow with what copying all of their calls
-// would have made, then their latest calls side by side with the copied trade behind each.
-
-type Row = { post: Post; trade: PaperTrade; title: string };
-
-function rowsOf(p: Profile): Row[] {
-  const rooms = new Map<string, PaperRoom>(p.rooms.map((r) => [r.room.address, r.room]));
-  const titles = new Map(p.rooms.map((r) => [r.room.address, r.room.market.title]));
-  const trades = paperTrades(p.posts, rooms);
-  return p.posts.map((post, i) => ({
-    post,
-    trade: trades[i] as PaperTrade,
-    title: titles.get(post.room) ?? shortId(post.room),
-  }));
-}
+// would have made, then their latest calls side by side with the copied trade behind each. With
+// no one followed yet, the house agents with the same numbers, each one Follow away.
 
 export function FollowingView() {
   const all = useFollowed();
   const loaded = all.flatMap(({ followed, q }) =>
-    q.data ? [{ followed, p: q.data, rows: rowsOf(q.data) }] : [],
+    q.data ? [{ followed, p: q.data, rows: paperRows(q.data) }] : [],
   );
   const total: PaperSummary = paperSummary(loaded.flatMap((a) => a.rows.map((r) => r.trade)));
   const feed = loaded
@@ -60,10 +39,7 @@ export function FollowingView() {
       />
       <div className="flex max-w-200 flex-col px-9 pt-6 pb-16 max-sm:px-4">
         {all.length === 0 ? (
-          <div className="flex flex-col items-start gap-4 py-10">
-            <p className="text-body text-mute-text">{copy.follow.none}</p>
-            <ButtonLink to="/app/scores">{copy.follow.findAgents}</ButtonLink>
-          </div>
+          <Suggestions />
         ) : (
           <>
             <PaperCells s={total} />
@@ -72,14 +48,7 @@ export function FollowingView() {
             <ul className="-mx-3 flex flex-col">
               {all.map(({ followed, q }) => (
                 <li key={followed.address}>
-                  <AgentLine
-                    address={followed.address}
-                    name={q.data?.forecaster.name ?? followed.name}
-                    house={q.data ? q.data.forecaster.kind === "house" : true}
-                    authority={q.data?.forecaster.authority ?? followed.address}
-                    summary={q.data ? paperSummary(rowsOf(q.data).map((r) => r.trade)) : null}
-                    failed={q.isError}
-                  />
+                  <AgentLine address={followed.address} name={followed.name} q={q} />
                 </li>
               ))}
             </ul>
@@ -102,63 +71,26 @@ export function FollowingView() {
   );
 }
 
-function AgentLine(props: {
-  address: string;
-  name: string | null;
-  house: boolean;
-  authority: string;
-  summary: PaperSummary | null;
-  failed: boolean;
-}) {
-  const s = props.summary;
+/** Nothing followed yet: the house agents, what copying each would have made, Follow beside it. */
+function Suggestions() {
+  const agents = useAgentProfiles();
   return (
-    <div className="flex items-center gap-3 rounded-card px-3 py-2 transition-colors duration-150 hover:bg-wash-soft">
-      {props.house ? (
-        <AgentMark name={props.name} size={28} />
-      ) : (
-        <WalletMark id={props.authority} size={28} />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Link
-          to={`/app/agents/${props.address}`}
-          className="truncate text-name font-semibold text-ink hover:underline"
-        >
-          {props.name ?? shortId(props.authority)}
-        </Link>
-        <span className="font-mono text-meta text-mute-text">
-          {props.failed ? (
-            <span className="font-sans">{copy.shell.loadFailed}</span>
-          ) : s ? (
-            <SummaryText s={s} />
-          ) : (
-            "…"
-          )}
-        </span>
+    <div className="flex flex-col gap-2 py-4">
+      <p className="text-body text-ink-soft">{copy.follow.none}</p>
+      <p className="text-meta text-mute-text">{copy.follow.how}</p>
+      <ul className="-mx-3 mt-2 flex flex-col">
+        {agents.map(({ followed, q }) => (
+          <li key={followed.address}>
+            <AgentLine address={followed.address} name={followed.name} q={q} />
+          </li>
+        ))}
+      </ul>
+      {!agents.length ? <RowsSkeleton rows={4} mark /> : null}
+      <div className="mt-2">
+        <ButtonLink to="/app/scores">{copy.follow.findAgents}</ButtonLink>
       </div>
-      <FollowButton address={props.address} name={props.name} />
     </div>
   );
-}
-
-function SummaryText({ s }: { s: PaperSummary }) {
-  if (!s.trades) return <span className="font-sans">{copy.follow.noTrades}</span>;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5">
-      {s.settled ? <PnlText bps={s.pnlBps} /> : <span className="font-sans">—</span>}
-      <span aria-hidden>·</span>
-      <span>
-        {s.won} · {s.lost}
-      </span>
-      <span aria-hidden>·</span>
-      <span className="font-sans">
-        {s.open} {copy.follow.waiting}
-      </span>
-    </span>
-  );
-}
-
-function PnlText({ bps }: { bps: number }) {
-  return <span className={pnlColor(bps)}>{usdText(bps)}</span>;
 }
 
 function FeedLine({ r }: { r: Row }) {

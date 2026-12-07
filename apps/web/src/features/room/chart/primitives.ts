@@ -1,5 +1,5 @@
 import type { Voice } from "@app/core/encoding";
-import { agentPath, ringPath } from "@app/core/marks";
+import { agentPath, personPath } from "@app/core/marks";
 import type {
   IChartApi,
   IPrimitivePaneRenderer,
@@ -190,7 +190,7 @@ export class CallsLayer extends Layer {
                 c.save();
                 c.translate(x - s / 2, y - s / 2);
                 c.scale(s / 24, s / 24);
-                const path = new Path2D(m.voice === "agent" ? agentPath(m.name) : ringPath);
+                const path = new Path2D(m.voice === "agent" ? agentPath(m.name) : personPath);
                 c.lineWidth = 2.6 * (24 / s) * 0.62;
                 c.lineJoin = "round";
                 c.lineCap = "round";
