@@ -1,14 +1,16 @@
 import { copy } from "@app/core/copy";
 import { Menu, X } from "lucide-react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import { Outlet } from "react-router";
+import { setLayout, useLayout } from "../../lib/layout";
 import { IconButton } from "../ui/Button";
 import { Notifier } from "./Notifier";
-import { Rail, TabBar } from "./Rail";
+import { TabBar } from "./Rail";
 import { SidePanel } from "./SidePanel";
 
-// The app frame: Rail | Side Panel | main; on phones main over a bottom tab bar. The design's glass window over a photo is dropped
-// (owner rule): Paper fills the viewport. Below 1024px the side panel opens over a scrim.
+// The app frame: sidebar | main; on phones main over a bottom tab bar. Paper fills the viewport.
+// From 1024 px the sidebar is full or icons, as the reader left it; from 768 px it is icons and
+// the menu button opens it full over a scrim; on phones the tab bar takes its place.
 const PanelToggle = createContext<() => void>(() => {});
 
 /** The menu button views put in their Channel Bar; it only shows below 1024px. */
@@ -21,14 +23,29 @@ export function PanelButton() {
   );
 }
 
+const wideQuery = "(min-width: 1024px)";
+const subscribeWide = (fn: () => void) => {
+  const m = window.matchMedia(wideQuery);
+  m.addEventListener("change", fn);
+  return () => m.removeEventListener("change", fn);
+};
+
 export function AppShell() {
   const [open, setOpen] = useState(false);
+  const { navIcons } = useLayout();
+  const wide = useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(wideQuery).matches,
+    () => true,
+  );
   return (
     <PanelToggle.Provider value={() => setOpen(true)}>
       <div className="flex h-dvh overflow-hidden bg-paper-shade max-md:flex-col">
-        <Rail />
-        <aside className="h-full shrink-0 max-lg:hidden">
-          <SidePanel />
+        <aside className="h-full shrink-0 max-md:hidden">
+          <SidePanel
+            collapsed={!wide || navIcons}
+            onToggle={wide ? () => setLayout({ navIcons: !navIcons }) : undefined}
+          />
         </aside>
         {open ? (
           <div className="fixed inset-0 z-20 lg:hidden">

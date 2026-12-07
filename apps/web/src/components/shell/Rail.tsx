@@ -2,11 +2,9 @@ import { copy } from "@app/core/copy";
 import { Bell, BookOpen, ChartNoAxesColumn, House, type LucideIcon, Star } from "lucide-react";
 import { NavLink } from "react-router";
 import { useNotes } from "../../lib/notify";
-import { LogoMark } from "../ui/Logo";
 
-// Salmon Rail: 56px column, 38px tiles (radius 11). The active tile is a white card with the
-// tile shadow; hover lightens the tile. Labels are 11px Ink Soft.
-const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
+// The app's places, shared by the sidebar (SidePanel) and the phone tab bar below.
+export const navItems: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/app", label: copy.shell.rooms, icon: House, end: true },
   { to: "/app/scores", label: copy.shell.scores, icon: ChartNoAxesColumn },
   { to: "/app/following", label: copy.follow.title, icon: Star },
@@ -15,11 +13,11 @@ const items: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
 ];
 
 /** Unread notes: a persimmon count on the Activity item, nothing at zero. */
-function useUnread() {
+export function useUnread() {
   return useNotes().filter((n) => !n.read).length;
 }
 
-function Badge({ n }: { n: number }) {
+export function Badge({ n }: { n: number }) {
   if (!n) return null;
   return (
     <span className="absolute -top-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-pill bg-persimmon px-1 text-micro font-semibold text-white tabular-nums">
@@ -27,43 +25,6 @@ function Badge({ n }: { n: number }) {
       {n > 9 ? "9+" : n}
       <span className="sr-only"> unread</span>
     </span>
-  );
-}
-
-export function Rail() {
-  const unread = useUnread();
-  return (
-    <nav
-      aria-label="Main"
-      className="flex w-(--rail) shrink-0 flex-col items-center gap-3 pt-3.5 pb-3 max-md:hidden"
-    >
-      <NavLink
-        to="/"
-        aria-label="Noyna home"
-        className="mb-2 flex h-10 w-(--rail) items-center justify-center text-ink"
-      >
-        <LogoMark height={16} />
-      </NavLink>
-      {items.map(({ to, label, icon: Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className="group flex w-(--rail) flex-col items-center gap-1">
-          {({ isActive }) => (
-            <>
-              <span
-                className={`relative flex size-9.5 items-center justify-center rounded-tile transition-colors duration-150 ${
-                  isActive ? "bg-white text-ink shadow-tile" : "text-ink-soft group-hover:bg-tile-hover"
-                }`}
-              >
-                <Icon size={22} strokeWidth={1.5} aria-hidden />
-                {Icon === Bell ? <Badge n={unread} /> : null}
-              </span>
-              <span className={`text-micro font-medium ${isActive ? "text-ink" : "text-ink-soft"}`}>
-                {label}
-              </span>
-            </>
-          )}
-        </NavLink>
-      ))}
-    </nav>
   );
 }
 
@@ -78,7 +39,7 @@ export function TabBar() {
       aria-label="Main"
       className="flex shrink-0 border-t border-line bg-paper pb-(--safe-bottom) md:hidden"
     >
-      {items.map(({ to, label, icon: Icon, end }) => (
+      {navItems.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
