@@ -3,8 +3,9 @@ import { useSyncExternalStore } from "react";
 // Layout choices per device (KONSEP §3.4): the room's right panel open or closed. Kept in
 // localStorage, synced across tabs, versioned so a future shape can drop old data safely.
 const KEY = "noyna.layout.v1";
-type Layout = { aside: boolean };
-const fallback: Layout = { aside: true };
+/** `aside`: the room's right panel. `navIcons`: the sidebar collapsed to icons. */
+type Layout = { aside: boolean; navIcons: boolean };
+const fallback: Layout = { aside: true, navIcons: false };
 
 let cache: Layout | null = null;
 const listeners = new Set<() => void>();
