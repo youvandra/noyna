@@ -85,6 +85,11 @@ export class Llm {
   }
 }
 
-export function llmFromEnv(meterPath: string | null): Llm {
-  return new Llm({ provider: providerFromEnv(), meterPath });
+/** `LLM_TIMEOUT_MS` raises the per-call timeout for a slow or shared model server. */
+export function llmFromEnv(
+  meterPath: string | null,
+  env: Record<string, string | undefined> = process.env,
+): Llm {
+  const t = Number(env.LLM_TIMEOUT_MS);
+  return new Llm({ provider: providerFromEnv(env), meterPath, ...(t > 0 ? { timeoutMs: t } : {}) });
 }
