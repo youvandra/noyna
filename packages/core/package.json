@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./agent": "./src/agent.ts",
+    "./brand": "./src/brand.ts",
     "./alert": "./src/alert.ts",
     "./board": "./src/board.ts",
     "./copy": "./src/copy.ts",

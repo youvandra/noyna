@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Menu, Search, X } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
 import { ButtonLink } from "../../components/ui/Button";
+import { Logo } from "../../components/ui/Logo";
 import type { Page } from "../../docs/compile";
 import { DocsSearch } from "./DocsSearch";
 import { useScrollSpy } from "./useScrollSpy";
@@ -50,11 +51,8 @@ export function DocsPage() {
           >
             <Menu size={20} aria-hidden />
           </button>
-          <Link to="/" className="flex items-center gap-2 text-title font-semibold text-ink">
-            <span className="flex size-7 items-center justify-center rounded-item bg-ink pb-0.5 font-serif text-name text-paper italic">
-              n
-            </span>
-            {product.name}
+          <Link to="/" aria-label={product.name} className="flex items-center text-ink">
+            <Logo height={22} />
           </Link>
           <span className="text-title text-mute-text">{copy.docs.title}</span>
           <span className="flex-1" />

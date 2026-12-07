@@ -5,6 +5,7 @@ import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { DateDivider, MessageRow } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
+import { LogoMark } from "../../components/ui/Logo";
 import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import {
@@ -51,9 +52,7 @@ export function HomeView() {
       />
 
       <div className="flex max-w-180 flex-col px-9 pt-10 pb-16 max-sm:px-4">
-        <span className="flex size-19 items-center justify-center rounded-tile bg-ink font-serif text-display text-paper italic shadow-tile">
-          n
-        </span>
+        <LogoMark height={32} className="text-ink" />
         <h2 className="mt-6 text-display font-medium">
           {copy.shell.headline}
           <br />
