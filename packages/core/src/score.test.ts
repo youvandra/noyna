@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import vectors from "../../../docs/spec/vectors.json";
-import { clampCall, stakePreview, stakePts } from "./score";
+import { callPresets, clampCall, stakePreview, stakePts } from "./score";
 
 type Vector = {
   name: string;
@@ -48,5 +48,26 @@ describe("stakePts", () => {
     const p = stakePreview(7000, 5000, 2700, 2700);
     expect(p.yes).toBeCloseTo(16, 6);
     expect(p.no).toBeCloseTo(-24, 6);
+  });
+});
+
+describe("callPresets", () => {
+  it("offers the market, the agents and steps from the draft", () => {
+    expect(callPresets(55, 4630, 6120).map((p) => [p.id, p.pct])).toEqual([
+      ["market", 46],
+      ["agents", 61],
+      ["minus10", 45],
+      ["minus5", 50],
+      ["plus5", 60],
+      ["plus10", 65],
+    ]);
+  });
+
+  it("leaves out the agents before any agent call, and stays inside 2–98%", () => {
+    const p = callPresets(95, 9990, null);
+    expect(p.map((x) => x.id)).not.toContain("agents");
+    expect(p.find((x) => x.id === "market")?.pct).toBe(98);
+    expect(p.find((x) => x.id === "plus10")?.pct).toBe(98);
+    expect(callPresets(4, 100, null).find((x) => x.id === "minus10")?.pct).toBe(2);
   });
 });
