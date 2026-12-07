@@ -39,7 +39,7 @@ export const copy = {
     intro: "Calls on live World markets, scored against the price when made.",
     seeScores: "See scores",
     openNow: "Open now",
-    takingCalls: "rooms taking calls",
+    takingCalls: "taking calls",
     roomsTopic: "Live World markets · devnet",
   },
   docs: {
@@ -133,6 +133,8 @@ export const copy = {
     resolvedYes: "Resolved YES",
     resolvedNo: "Resolved NO",
     resolves: "Resolves",
+    awaitingResult: "Waiting for World's result",
+    lateResult: "Late: World has no result yet",
     opens: "Opens",
     locks: "Locks",
     closes: "Closes",

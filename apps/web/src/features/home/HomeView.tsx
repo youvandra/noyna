@@ -1,4 +1,4 @@
-import { copy } from "@app/core/copy";
+import { copy, countOf } from "@app/core/copy";
 import { BookOpen, ChartNoAxesColumn, Hash, PenLine } from "lucide-react";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
@@ -33,10 +33,10 @@ export function HomeView() {
   const facts = stats.data
     ? [
         stats.data.cluster,
-        `${callable.length} ${copy.shell.takingCalls}`,
-        `${stats.data.posts.toLocaleString("en-US")} calls`,
-        `${stats.data.ticks.toLocaleString("en-US")} price ticks`,
-        `${stats.data.roomsScored} rooms scored`,
+        `${countOf(callable.length, "room")} ${copy.shell.takingCalls}`,
+        countOf(stats.data.posts, "call").replace(/^\d+/, (n) => Number(n).toLocaleString("en-US")),
+        countOf(stats.data.ticks, "price tick").replace(/^\d+/, (n) => Number(n).toLocaleString("en-US")),
+        `${countOf(stats.data.roomsScored, "room")} scored`,
       ]
     : [];
 
@@ -83,6 +83,9 @@ export function HomeView() {
 
         <DateDivider label={copy.shell.openNow} />
         {!rooms.data && !rooms.isError ? <RowsSkeleton rows={3} mark /> : null}
+        {rooms.isError && !rooms.data ? (
+          <p className="text-small text-mute-text">{copy.shell.loadFailed}</p>
+        ) : null}
         {rooms.data && !callable.length ? (
           <p className="text-small text-mute-text">{copy.shell.noRooms}</p>
         ) : null}

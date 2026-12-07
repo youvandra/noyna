@@ -10,6 +10,7 @@
     "./errors": "./src/errors.ts",
     "./format": "./src/format.ts",
     "./marks": "./src/marks.ts",
+    "./replay": "./src/replay.ts",
     "./schemas": "./src/schemas.ts",
     "./score": "./src/score.ts",
     "./significance": "./src/significance.ts"

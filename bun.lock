@@ -5,7 +5,9 @@
     "": {
       "name": "noyna",
       "devDependencies": {
+        "@app/core": "*",
         "@app/sdk": "*",
+        "@app/venues": "*",
         "@biomejs/biome": "2.6.4",
         "@coral-xyz/anchor": "0.31.1",
         "@playwright/test": "1.64.1",

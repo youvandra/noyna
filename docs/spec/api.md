@@ -61,4 +61,7 @@ Wallets in analytics and `relay_log` are salted hashes. House and owner wallets 
 
 ## `scripts/verify`
 
-Public, read-only. For a room address: re-reads every event from devnet, recomputes `c1`, `c2`, `d1`, `d2`, `s` and checks `ScoreEvent`; re-hashes archived quotes against `PriceEvent.source_hash`; re-reads the World market (or its resolve transaction) at `resolved_slot` on mainnet and checks `outcome_bps`. Prints PASS or the first mismatch.
+Public, read-only, no keys: `bun run verify:rooms <room> [...]` or `bun run verify:rooms --last 10`. For each room it reads every event back from devnet, replays the program's integer accumulators from the room's `PriceEvent`s and each forecaster's `PostEvent`s (`@app/core/replay`, checked against `vectors.json`), and checks every `ScoreEvent`'s `d1`, `d2`, `t` and `s`. It then finds World's resolve transaction on mainnet and checks `outcome_bps` against World's payout, and that `mainnet_slot` is not before it. Prints PASS or the first mismatch per room; exits 1 if any room fails. `DEVNET_RPC` and `MAINNET_RPC` default to the public endpoints (about 4 minutes a room there).
+
+Not checked yet: re-hashing archived quotes against `PriceEvent.source_hash`. The quote archive is not served publicly.
+

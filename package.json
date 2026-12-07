@@ -22,10 +22,13 @@
     "verify": "bun run lint && bun run typecheck && bun run test && bun run guard:tokens && bun run guard:dupes && bun run build",
     "setup:devnet": "bun scripts/setup-devnet.ts",
     "program:build:devnet": "CARGO_TARGET_DIR=$PWD/target/sbf-v3 cargo build-sbf --manifest-path programs/noyna/Cargo.toml --tools-version v1.58 --arch v3 --sbf-out-dir target/devnet",
-    "relay:check": "bun scripts/relay-check.ts"
+    "relay:check": "bun scripts/relay-check.ts",
+    "verify:rooms": "bun scripts/verify.ts"
   },
   "devDependencies": {
+    "@app/core": "*",
     "@app/sdk": "*",
+    "@app/venues": "*",
     "@biomejs/biome": "2.6.4",
     "@coral-xyz/anchor": "0.31.1",
     "@playwright/test": "1.64.1",
