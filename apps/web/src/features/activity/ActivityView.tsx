@@ -6,12 +6,16 @@ import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
 import { markRead, type Note, useNotes } from "../../lib/notify";
 import { clock, nowS } from "../../lib/time";
+import { useMyAddress } from "../../lib/wallets";
+import { YourCalls } from "./YourCalls";
 
-// The Activity inbox: what happened in rooms you follow, newest first, kept for 7 days.
+// Activity: your calls and their scores first, then the inbox of what happened in rooms you
+// follow, newest first, kept for 7 days.
 // Notes unread on arrival keep a persimmon dot for the visit.
 
 export function ActivityView() {
   const notes = useNotes();
+  const me = useMyAddress();
   // Visiting reads everything, but what was unread on arrival keeps its dot while you look.
   const [fresh] = useState(() => new Set(notes.filter((n) => !n.read).map((n) => n.key)));
   useEffect(() => {
@@ -32,8 +36,12 @@ export function ActivityView() {
         title={copy.notes.activity}
       />
       <div className="max-w-180 px-9 pt-6 pb-16 max-sm:px-3">
+        <YourCalls me={me} />
         {groups.length === 0 ? (
-          <p className="py-10 text-body text-mute-text">{copy.notes.empty}</p>
+          <section>
+            <h2 className="mb-1 px-3 text-label font-semibold text-mute-text">{copy.notes.updates}</h2>
+            <p className="px-3 py-2 text-small text-mute-text">{copy.notes.empty}</p>
+          </section>
         ) : (
           groups.map((g) => (
             <section key={g.label} className="mb-6">
