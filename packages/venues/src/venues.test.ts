@@ -4,6 +4,7 @@ import { coingeckoItems, gdeltTime, newsSource, readNews } from "./inputs";
 import { type KalshiEvent, kalshiMid } from "./kalshi";
 import { kalshiLines, matchWorldLine, parseWorldLine } from "./match";
 import { normCdf, readSpot, readWindowOpen, upFairBps } from "./spot";
+import { fixTitle, leagueOfTicker, teamNickname } from "./teams";
 import {
   base58,
   decodeWorldMarket,
@@ -349,5 +350,36 @@ describe("World resolve event", () => {
     await expect(rpcCall("https://rpc.test/?api_key=secret", "getTransaction", [])).rejects.toThrow(
       /^429 from getTransaction on rpc\.test$/,
     );
+  });
+});
+
+describe("team nicknames", () => {
+  it("reads the league from a Kalshi ticker", () => {
+    expect(leagueOfTicker("KXNHLSPREAD-26DEC07CBJTB-TB1")).toBe("NHL");
+    expect(leagueOfTicker("KXNBAGAME-26DEC07BKNCHI")).toBe("NBA");
+    expect(leagueOfTicker("KXNFLTOTAL-26DEC07DALSEA-47")).toBe("NFL");
+    expect(leagueOfTicker("BTC-UP")).toBeNull();
+  });
+
+  it("puts the league's own nickname on a spread World named after another league", () => {
+    expect(fixTitle("TB Buccaneers -1.5 · CBJ vs TB (Dec 7)", "NHL")).toBe(
+      "TB Lightning -1.5 · CBJ vs TB (Dec 7)",
+    );
+    expect(fixTitle("CHI Bears -17.5 · BKN vs CHI (Dec 7)", "NBA")).toBe(
+      "CHI Bulls -17.5 · BKN vs CHI (Dec 7)",
+    );
+    expect(fixTitle("TB Buccaneers -6.5", "NFL")).toBe("TB Buccaneers -6.5");
+    expect(fixTitle("MON Canadiens -1.5 · FLA vs MTL (Dec 5)", "NHL")).toBe(
+      "MON Canadiens -1.5 · FLA vs MTL (Dec 5)",
+    );
+  });
+
+  it("leaves totals, unknown leagues and unknown codes alone", () => {
+    expect(fixTitle("COL@NYI Over 7.5 · COL vs NYI (Dec 7)", "NHL")).toBe(
+      "COL@NYI Over 7.5 · COL vs NYI (Dec 7)",
+    );
+    expect(fixTitle("TB Buccaneers -1.5", null)).toBe("TB Buccaneers -1.5");
+    expect(fixTitle("XYZ Things -1.5", "NHL")).toBe("XYZ Things -1.5");
+    expect(teamNickname("MLB", "NYY")).toBeNull();
   });
 });

@@ -11,6 +11,8 @@ import { current } from "@app/config/deployments";
 import { llmFromEnv } from "@app/llm";
 import { RoomStatus } from "@app/sdk";
 import {
+  fixTitle,
+  leagueOfTicker,
   newsSource,
   readCloses,
   readMintFlow,
@@ -210,14 +212,18 @@ const pct = (bps: number) => (bps / 100).toFixed(1);
 const worlds = new Map<string, { yesMint: string; noMint: string }>();
 
 async function readInput(agent: AgentName, room: LiveRoom, nowS: number): Promise<Input | null> {
-  const { entry } = room;
+  const source = room.entry.source;
+  // Rooms opened before titles were fixed can carry another league's nickname; read the right one.
+  const entry =
+    source.type === "kalshi"
+      ? { ...room.entry, title: fixTitle(room.entry.title, leagueOfTicker(source.ticker)) }
+      : room.entry;
   const base = {
     title: entry.title,
     m_pct: pct(room.m),
     close_utc: new Date(room.closeTs * 1000).toISOString().slice(11, 16),
     minutes_left: Math.max(0, Math.round((room.closeTs - nowS) / 60)),
   };
-  const source = entry.source;
   switch (agent) {
     case "Quant": {
       if (source.type !== "spot" || nowS < source.windowStartS) return null;

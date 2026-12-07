@@ -2,6 +2,7 @@
 // Kalshi twin has a two-sided book as main rooms, all closing within 48 h.
 import { keeper, venues } from "@app/config/constants";
 import {
+  fixTitle,
   type KalshiLine,
   kalshiLines,
   lineCandidates,
@@ -119,7 +120,10 @@ async function mainCandidates(
     else {
       groups.set(ticker, {
         ticker,
-        title: `${token.name.replace(/ \(Yes\)$/, "")} · ${hit.line.event.sub_title}`,
+        title: fixTitle(
+          `${token.name.replace(/ \(Yes\)$/, "")} · ${hit.line.event.sub_title}`,
+          hit.line.league,
+        ),
         midBps: hit.midBps,
         endMs: hit.endMs,
         worldMarkets: [m.address],
