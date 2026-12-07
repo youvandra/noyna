@@ -12,10 +12,12 @@ import { AgentMark } from "./AgentMark";
 
 // Salmon Side Panel (252px): head, rule, collapsible groups of 30px Side Items, and the small
 // card at the bottom ("Next result" here). Lists come from the API; nothing is a placeholder.
+// On Home the main column already lists every room by game, so the panel leads with the next
+// results and the agents there, and folds the room list.
 export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
   const rooms = useOpenRooms();
-  const scores = useHouseScores();
   const now = nowS();
+  const home = useMatch("/app") !== null;
   const open = rooms.data?.filter((r) => isCallable(r, now)) ?? [];
   const waiting = rooms.data?.filter((r) => !isCallable(r, now)) ?? [];
   // The persimmon badge means "unread for you", never a running total of calls.
@@ -44,7 +46,10 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2.5">
-        <Group label={copy.shell.rooms}>
+        {home ? <ResultsSoon rooms={rooms.data ?? []} now={now} onNavigate={onNavigate} /> : null}
+        {home ? <AgentsGroup onNavigate={onNavigate} /> : null}
+        {/* Keyed by page so the fold resets: folded on Home, open everywhere else. */}
+        <Group key={home ? "home" : "page"} label={copy.shell.rooms} defaultOpen={!home}>
           {rooms.isError ? <Note>{copy.shell.loadFailed}</Note> : null}
           {rooms.data && open.length === 0 ? <Note>{copy.shell.noRooms}</Note> : null}
           {byCategory(open).map(([category, list]) => (
@@ -54,18 +59,7 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           ))}
         </Group>
-        <Group label={copy.shell.agents}>
-          {scores.data?.map((f) => (
-            <SideItem
-              key={f.address}
-              to={`/app/agents/${f.address}`}
-              lead={<AgentMark name={f.name} />}
-              label={f.name ?? f.address.slice(0, 6)}
-              meta={mainScore(f)}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </Group>
+        {home ? null : <AgentsGroup onNavigate={onNavigate} />}
         {waiting.length ? (
           <Group label={copy.roomClosed} defaultOpen={false}>
             {waiting.map(item)}
@@ -73,8 +67,50 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
         ) : null}
       </div>
 
-      {rooms.data ? <NextResult rooms={rooms.data} /> : null}
+      {rooms.data && !home ? <NextResult rooms={rooms.data} /> : null}
     </div>
+  );
+}
+
+function AgentsGroup({ onNavigate }: { onNavigate?: () => void }) {
+  const scores = useHouseScores();
+  return (
+    <Group label={copy.shell.agents}>
+      {scores.data?.map((f) => (
+        <SideItem
+          key={f.address}
+          to={`/app/agents/${f.address}`}
+          lead={<AgentMark name={f.name} />}
+          label={f.name ?? f.address.slice(0, 6)}
+          meta={mainScore(f)}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </Group>
+  );
+}
+
+/** The next five rooms to close, soonest first, each with the time left. */
+function ResultsSoon(props: { rooms: Room[]; now: number; onNavigate?: () => void }) {
+  const next = props.rooms
+    .filter((r) => r.closeTs > props.now)
+    .sort((a, b) => a.closeTs - b.closeTs)
+    .slice(0, 5);
+  if (!next.length) return null;
+  return (
+    <Group label={copy.shell.resultsSoon}>
+      {next.map((r) => (
+        <SideItem
+          key={r.address}
+          to={`/app/rooms/${r.address}`}
+          lead={<RoomThumb room={r} />}
+          label={shortTitle(r.market.title)}
+          hint={r.market.title}
+          meta={untilText(r.closeTs, props.now)}
+          onNavigate={props.onNavigate}
+        />
+      ))}
+    </Group>
   );
 }
 
