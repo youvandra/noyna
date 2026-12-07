@@ -3,7 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { blocked, cliProvider, count, firstObject, Llm, type MeterState, roll, unwrap } from "./index";
+import {
+  blocked,
+  cliProvider,
+  count,
+  firstObject,
+  Llm,
+  type MeterState,
+  openaiProvider,
+  providerFromEnv,
+  roll,
+  unwrap,
+} from "./index";
 
 const schema = z.object({ p_bps: z.number().int().min(0).max(10_000), claim: z.string() });
 const meterPath = () => join(mkdtempSync(join(tmpdir(), "llm-")), "meter.json");
@@ -117,5 +128,46 @@ describe("Llm", () => {
     const big = "x".repeat(1 << 20);
     expect(await cliProvider("echo '{}'")(big, 5_000)).toEqual({ text: "{}", costUsd: 0 });
     await expect(cliProvider("exit 3")(big, 5_000)).rejects.toThrow(/exit 3/);
+  });
+});
+
+describe("openaiProvider", () => {
+  const answer = (content: string, status = 200) =>
+    (async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })) as never;
+
+  it("posts one user message and returns the answer without its reasoning", async () => {
+    let sent: { url: string; body: Record<string, unknown>; auth?: string } | null = null;
+    const p = openaiProvider("http://h:8100/v1/", "m", "k", (async (url: string, init: RequestInit) => {
+      sent = {
+        url,
+        body: JSON.parse(String(init.body)),
+        auth: (init.headers as Record<string, string>).authorization,
+      };
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: '<think>{x}</think> {"p_bps":6100}' } }] }),
+      );
+    }) as never);
+    expect(await p("hi", 1000)).toEqual({ text: '{"p_bps":6100}', costUsd: 0 });
+    expect(sent).toMatchObject({
+      url: "http://h:8100/v1/chat/completions",
+      auth: "Bearer k",
+      body: { model: "m", messages: [{ role: "user", content: "hi" }] },
+    });
+  });
+
+  it("fails on an HTTP error or an empty answer", async () => {
+    await expect(openaiProvider("http://h", "m", undefined, answer("x", 503))("hi", 1000)).rejects.toThrow(
+      "HTTP 503",
+    );
+    await expect(openaiProvider("http://h", "m", undefined, answer(""))("hi", 1000)).rejects.toThrow(
+      "empty answer",
+    );
+  });
+
+  it("is chosen by env and needs a base URL and a model", () => {
+    expect(providerFromEnv({ LLM_PROVIDER: "openai", LLM_BASE_URL: "http://h", LLM_MODEL: "m" })).toBeTypeOf(
+      "function",
+    );
+    expect(() => providerFromEnv({ LLM_PROVIDER: "openai" })).toThrow("needs LLM_BASE_URL");
   });
 });

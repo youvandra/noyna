@@ -1,6 +1,6 @@
 # LLM budget
 
-The four house agents reach the LLM through one wrapper, `packages/llm`: `complete(prompt, schema)` returns JSON checked against a zod schema. The provider is configurable (`LLM_PROVIDER`: `cli`, `anthropic-api`, `bedrock`, `none`). With `cli`, `LLM_COMMAND` names any command that reads the prompt on stdin and prints JSON.
+The four house agents reach the LLM through one wrapper, `packages/llm`: `complete(prompt, schema)` returns JSON checked against a zod schema. The provider is configurable (`LLM_PROVIDER`: `cli`, `openai`, `anthropic-api`, `bedrock`, `none`). With `cli`, `LLM_COMMAND` names any command that reads the prompt on stdin and prints JSON. With `openai`, `LLM_BASE_URL` and `LLM_MODEL` name any OpenAI-compatible chat endpoint, such as a self-hosted open-weight model (`LLM_API_KEY` if it asks for one); its calls cost $0 on the meter.
 
 ## Budget
 
@@ -9,7 +9,7 @@ The four house agents reach the LLM through one wrapper, `packages/llm`: `comple
 | Calls per day, all agents | 600 | wrapper meter, resets 00:00 UTC |
 | Calls per hour, all agents | 60 | wrapper meter |
 | Concurrency | 1 | wrapper queue |
-| Timeout per call | 45 s | wrapper |
+| Timeout per call | 45 s, or `LLM_TIMEOUT_MS` for a shared model server | wrapper |
 | Prompt size | ≤ 6k tokens | agent builds the prompt from trimmed inputs |
 | Output | one JSON object: `{ p_bps, claim }`, claim truncated to 140 bytes | zod schema, then truncation |
 

@@ -7,7 +7,15 @@ import { blocked, count, defaultLimits, type Limits, Meter } from "./meter";
 import { firstObject, type Provider, providerFromEnv } from "./providers";
 
 export { blocked, count, type MeterState, roll } from "./meter";
-export { cliProvider, firstObject, type Provider, ProviderError, providerFromEnv, unwrap } from "./providers";
+export {
+  cliProvider,
+  firstObject,
+  openaiProvider,
+  type Provider,
+  ProviderError,
+  providerFromEnv,
+  unwrap,
+} from "./providers";
 
 export type Completion<T> =
   | { ok: true; value: T; costUsd: number; ms: number }
@@ -77,6 +85,11 @@ export class Llm {
   }
 }
 
-export function llmFromEnv(meterPath: string | null): Llm {
-  return new Llm({ provider: providerFromEnv(), meterPath });
+/** `LLM_TIMEOUT_MS` raises the per-call timeout for a slow or shared model server. */
+export function llmFromEnv(
+  meterPath: string | null,
+  env: Record<string, string | undefined> = process.env,
+): Llm {
+  const t = Number(env.LLM_TIMEOUT_MS);
+  return new Llm({ provider: providerFromEnv(env), meterPath, ...(t > 0 ? { timeoutMs: t } : {}) });
 }

@@ -82,8 +82,60 @@ export function firstObject(text: string): unknown {
   throw new ProviderError("unterminated JSON object in the answer");
 }
 
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Any OpenAI-compatible chat endpoint (a self-hosted model server, a gateway): one user message,
+ * JSON asked for, reasoning off where the server supports the switch. Self-hosted, so cost 0.
+ */
+export function openaiProvider(
+  baseUrl: string,
+  model: string,
+  apiKey?: string,
+  fetcher: Fetch = fetch,
+): Provider {
+  const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  return async (prompt, timeoutMs) => {
+    let res: Response;
+    try {
+      res = await fetcher(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.2,
+          max_tokens: 800,
+          response_format: { type: "json_object" },
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      throw new ProviderError(
+        (e as Error).name === "TimeoutError" ? `timed out after ${timeoutMs} ms` : (e as Error).message,
+      );
+    }
+    const body = await res.text();
+    if (!res.ok) throw new ProviderError(`HTTP ${res.status}: ${body.slice(0, 200)}`);
+    const content = (JSON.parse(body) as { choices?: { message?: { content?: string | null } }[] })
+      .choices?.[0]?.message?.content;
+    if (!content) throw new ProviderError("empty answer");
+    // A reasoning model may still think aloud first; its braces must not be read as the answer.
+    return { text: content.replace(/<think>[\s\S]*?<\/think>/g, "").trim(), costUsd: 0 };
+  };
+}
+
 export function providerFromEnv(env: Record<string, string | undefined> = process.env): Provider | null {
   const name = env.LLM_PROVIDER ?? "none";
+  if (name === "openai") {
+    if (!env.LLM_BASE_URL || !env.LLM_MODEL)
+      throw new Error("LLM_PROVIDER=openai needs LLM_BASE_URL and LLM_MODEL");
+    return openaiProvider(env.LLM_BASE_URL, env.LLM_MODEL, env.LLM_API_KEY);
+  }
   if (name === "cli") {
     if (!env.LLM_COMMAND) throw new Error("LLM_PROVIDER=cli needs LLM_COMMAND");
     return cliProvider(env.LLM_COMMAND);
