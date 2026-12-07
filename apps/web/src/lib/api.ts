@@ -14,11 +14,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { connection } from "./live";
+import { localTitles } from "./time";
 
 async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   const res = await fetch(`/api${path}`, { headers: { accept: "application/json" } });
   if (!res.ok) throw new Error(`${path} ${res.status}`);
-  return schema.parse(await res.json());
+  return localTitles(schema.parse(await res.json()));
 }
 
 // The API sends the next page's offset as a string (docs/spec/api.md).

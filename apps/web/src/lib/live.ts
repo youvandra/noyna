@@ -3,6 +3,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Post, Room, RoomForecaster, Tick } from "./api";
+import { localTitles } from "./time";
 
 // The live layer (KONSEP §6, expert-engineer §5.2). The room page listens to the API's stream
 // (/rooms/:id/stream: tick, post, resolve, score, a heartbeat every 15 s) and writes each event
@@ -49,7 +50,7 @@ export function applyEvent(d: Detail, type: string, data: unknown): Detail {
     if (d.posts.some((x) => x.tx === p.tx && x.index === p.index)) return d;
     return { ...d, posts: [...d.posts, p].sort((a, b) => a.ts - b.ts) };
   }
-  if (type === "resolve") return { ...d, room: room.parse(data) };
+  if (type === "resolve") return { ...d, room: localTitles(room.parse(data)) };
   if (type === "score") return { ...d, forecasters: z.array(roomForecaster).parse(data) };
   return d;
 }
