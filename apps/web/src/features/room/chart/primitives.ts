@@ -65,16 +65,25 @@ export class StagesLayer extends Layer {
     this.span = { lock, close };
     this.redraw();
   }
-  /** Lock and Close sit on the time axis, never inside the plot, so no zoom makes them collide. */
+  /**
+   * Lock and Close sit on the time axis, never inside the plot, so no zoom makes them collide.
+   * Each shows only while its moment is on screen: a live room's chart ends at now, and the
+   * library pins an off-screen label to the edge, where "Close" sat on the latest time.
+   */
   timeAxisViews() {
     if (!this.span) return [];
     const p = this.palette;
+    const onScreen = (ts: number) => {
+      const x = this.x(ts);
+      const width = this.chart?.timeScale().width() ?? 0;
+      return x !== null && x >= 0 && x <= width;
+    };
     const view = (ts: number, text: string, back: string) => ({
       coordinate: () => this.x(ts) ?? -100,
       text: () => text,
       textColor: () => p.white,
       backColor: () => back,
-      visible: () => this.x(ts) !== null,
+      visible: () => onScreen(ts),
     });
     return [
       view(this.span.lock, this.labels.lock, p.inkSoft),
