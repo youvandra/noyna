@@ -3,8 +3,9 @@ import { shortId } from "@app/core/format";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { Value } from "../../components/ui/Value";
 import type { Room, RoomForecaster } from "../../lib/api";
-import { clock, untilText } from "../../lib/time";
+import { clock } from "../../lib/time";
 import { PhoenixCard } from "./PhoenixCard";
+import { resolveLine } from "./resolveLine";
 import { TradeLinks } from "./TradeLinks";
 
 // The World market behind the room (names only until World's terms are checked), its times and
@@ -38,15 +39,7 @@ export function WorldCard(props: { room: Room; forecasters: RoomForecaster[]; no
           </dd>
         </dl>
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-rule pt-3">
-          <span className="text-small text-ink-soft">
-            {pending
-              ? `${copy.room.resolves} in ${untilText(r.closeTs, now)}`
-              : r.outcomeBps !== null
-                ? r.outcomeBps >= 5000
-                  ? copy.room.resolvedYes
-                  : copy.room.resolvedNo
-                : copy.roomVoid}
-          </span>
+          <span className="text-small text-ink-soft">{resolveLine(r, now)}</span>
           <a
             href={`https://solscan.io/account/${r.market.worldMarket}`}
             target="_blank"

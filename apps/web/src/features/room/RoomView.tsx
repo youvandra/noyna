@@ -241,9 +241,9 @@ function Feed(props: {
 
   if (!props.posts.length)
     return (
-      <p id="room-feed" className="py-6 text-small text-mute-text">
-        {copy.room.noCalls}
-      </p>
+      <section id="room-feed" aria-label={copy.shell.feed} className="scroll-mt-28">
+        <p className="py-6 text-small text-mute-text">{copy.room.noCalls}</p>
+      </section>
     );
   const outcome = r.status === "resolved" ? r.outcomeBps : null;
   return (
