@@ -3,7 +3,22 @@ import { relayer } from "@app/config/constants";
 import { current } from "@app/config/deployments";
 import type { ForecasterStats, Stats } from "@app/core/schemas";
 import { agents, type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { type ForecasterRow, type ScoredRow, toPost, toRoom, toRoomForecaster, toStats } from "./shape";
 
 const SMOKE = current.smoke?.room ?? "";
@@ -131,6 +146,12 @@ export async function latestPosts(db: Db, limit: number) {
 
 /** A call this many bps from the market counts as a disagreement in the summary. */
 const DISAGREE_BPS = 500;
+/**
+ * A price within this of 0 or 100 had all but settled (docs/spec/agents.md "settledBps"): a call
+ * against it is not a disagreement worth showing, so the list skips it. The summary still counts
+ * it, so a late call against a settled price stays on the record.
+ */
+const SETTLED_BPS = 300;
 
 /**
  * Agents against the market in rooms that have a result: the widest calls (one per agent per
@@ -145,12 +166,13 @@ export async function disagreements(db: Db, limit: number) {
     isNotNull(rooms.outcomeBps),
     or(eq(posts.kind, "house"), inArray(posts.authority, db.select({ a: agents.authority }).from(agents))),
   );
+  const open = and(gt(posts.mBps, SETTLED_BPS), lt(posts.mBps, 10_000 - SETTLED_BPS));
   const [rows, sums] = await Promise.all([
     db
       .select({ post: posts, title: rooms.title, kind: rooms.kind, outcome: rooms.outcomeBps })
       .from(posts)
       .innerJoin(rooms, eq(rooms.address, posts.room))
-      .where(where)
+      .where(and(where, open))
       .orderBy(desc(gap), desc(posts.ts))
       .limit(limit * 20),
     db
