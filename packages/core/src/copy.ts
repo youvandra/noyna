@@ -287,6 +287,11 @@ export const copy = {
   },
   index: {
     byGap: "Widest gap first",
+    lines: (n: number) => `${n} lines`,
+    waitingFirst: (n: number) =>
+      n === 1
+        ? "1 more room waiting for a first agent call"
+        : `${n} more rooms waiting for a first agent call`,
     waiting: "Waiting for result",
     results: "Latest results",
     noAgentCall: "no agent call yet",

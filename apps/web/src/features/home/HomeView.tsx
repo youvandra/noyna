@@ -1,5 +1,8 @@
 import { copy } from "@app/core/copy";
-import { BookOpen, ChartNoAxesColumn, Hash, PenLine } from "lucide-react";
+import { shortTitle } from "@app/core/format";
+import { BookOpen, ChartNoAxesColumn, ChevronDown, Hash, PenLine } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar } from "../../components/shell/ChannelBar";
@@ -12,7 +15,7 @@ import { clock, nowS, untilText } from "../../lib/time";
 import { gapPts, gapText } from "../room/series";
 import { AgentsCard } from "./AgentsCard";
 import { LatestCalls } from "./LatestCalls";
-import { byGap } from "./order";
+import { byGame, byGap, type Game } from "./order";
 import { RoomSpark } from "./RoomSpark";
 import { StatTiles } from "./StatTiles";
 
@@ -27,6 +30,7 @@ export function HomeView() {
   const finished = useFinishedRooms();
   const callable = byGap(rooms.data?.filter((r) => isCallable(r, now)) ?? []);
   const first = callable[0];
+  const { games, waiting } = byGame(callable);
 
   return (
     <>
@@ -80,19 +84,11 @@ export function HomeView() {
             ) : null}
             {callable.length > 1 ? <p className="mb-1 text-meta text-mute-text">{copy.index.byGap}</p> : null}
             <div className="-mx-3 flex flex-col">
-              {callable.map((r) => (
-                <MessageRow
-                  key={r.address}
-                  to={`/app/rooms/${r.address}`}
-                  avatar={<RoomAvatar room={r} />}
-                  name={r.market.title}
-                  time={`locks in ${untilText(r.lockTs, now)}`}
-                  aside={<RoomSpark address={r.address} title={r.market.title} />}
-                >
-                  <GapLine room={r} />
-                </MessageRow>
+              {games.map((g) => (
+                <GameRow key={g.key} game={g} now={now} />
               ))}
             </div>
+            <Waiting games={waiting} now={now} />
 
             {finished.closed.data?.length ? (
               <>
@@ -153,6 +149,83 @@ export function HomeView() {
   );
 }
 
+/** One room as a row with its mini chart, or a game with several lines as one card. */
+function GameRow({ game: g, now }: { game: Game<Room>; now: number }) {
+  const lead = g.rooms[0];
+  if (!lead) return null;
+  if (g.rooms.length === 1 || !g.label)
+    return (
+      <MessageRow
+        to={`/app/rooms/${lead.address}`}
+        avatar={<RoomAvatar room={lead} />}
+        name={lead.market.title}
+        time={`locks in ${untilText(lead.lockTs, now)}`}
+        aside={<RoomSpark address={lead.address} title={lead.market.title} />}
+      >
+        <GapLine room={lead} />
+      </MessageRow>
+    );
+  const lock = Math.min(...g.rooms.map((r) => r.lockTs));
+  return (
+    <div className="flex gap-3 px-3 py-2">
+      <span className="flex size-9.5 shrink-0 items-center justify-center overflow-hidden rounded-item">
+        <RoomAvatar room={lead} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2">
+          <span className="truncate text-name font-semibold">{g.label}</span>
+          <span className="shrink-0 text-meta text-mute-text">
+            {copy.index.lines(g.rooms.length)} · locks in {untilText(lock, now)}
+          </span>
+        </p>
+        <ul className="mt-1 flex flex-col">
+          {g.rooms.map((r) => (
+            <li key={r.address}>
+              <Link
+                to={`/app/rooms/${r.address}`}
+                title={r.market.title}
+                className="-mx-2 flex flex-wrap items-baseline gap-x-3 rounded-item px-2 py-1 transition-colors duration-150 hover:bg-wash-soft"
+              >
+                <span className="w-44 shrink-0 truncate text-small font-medium text-ink">
+                  {shortTitle(r.market.title)}
+                </span>
+                <GapLine room={r} compact />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Rooms no agent has called yet, folded under one line so the called ones lead. */
+function Waiting({ games, now }: { games: Game<Room>[]; now: number }) {
+  const [open, setOpen] = useState(false);
+  const n = games.reduce((s, g) => s + g.rooms.length, 0);
+  if (!n) return null;
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 text-small text-ink-soft underline decoration-line-strong underline-offset-2 hover:text-ink"
+      >
+        {copy.index.waitingFirst(n)}
+        <ChevronDown size={14} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open ? (
+        <div className="-mx-3 mt-1 flex flex-col">
+          {games.map((g) => (
+            <GameRow key={g.key} game={g} now={now} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function RoomAvatar({ room: r }: { room: Room }) {
   return r.market.imageUrl ? (
     <img src={r.market.imageUrl} alt="" className="size-9.5 object-cover" />
@@ -164,7 +237,7 @@ function RoomAvatar({ room: r }: { room: Room }) {
 }
 
 /** "Agents 63% · Market 58¢ · Gap +5 pts", or the market price alone before any agent call. */
-function GapLine({ room: r }: { room: Room }) {
+function GapLine({ room: r, compact = false }: { room: Room; compact?: boolean }) {
   return (
     <span className="font-mono text-meta">
       {r.agentsBps !== null ? (
@@ -182,11 +255,13 @@ function GapLine({ room: r }: { room: Room }) {
       ) : (
         <span>{copy.index.noAgentCall}</span>
       )}
-      <span className="font-sans">
-        {" · "}
-        {r.posts} {r.posts === 1 ? "call" : "calls"}
-        {r.kind === "control" ? ` · ${copy.controlRoom}` : ""}
-      </span>
+      {compact ? null : (
+        <span className="font-sans">
+          {" · "}
+          {r.posts} {r.posts === 1 ? "call" : "calls"}
+          {r.kind === "control" ? ` · ${copy.controlRoom}` : ""}
+        </span>
+      )}
     </span>
   );
 }
