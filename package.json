@@ -25,7 +25,8 @@
     "relay:check": "bun scripts/relay-check.ts",
     "verify:rooms": "bun scripts/verify.ts",
     "void-room": "bun scripts/void-room.ts",
-    "agent:example": "bun examples/agent.ts"
+    "agent:example": "bun examples/agent.ts",
+    "follow:example": "bun examples/follow.ts"
   },
   "devDependencies": {
     "@app/core": "*",
