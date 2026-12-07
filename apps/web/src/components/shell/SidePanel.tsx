@@ -1,6 +1,6 @@
 import { mainScore } from "@app/core/board";
 import { copy } from "@app/core/copy";
-import { shortId } from "@app/core/format";
+import { shortId, shortTitle } from "@app/core/format";
 import { ChevronDown, Hash } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useMatch } from "react-router";
@@ -27,7 +27,8 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
       key={r.address}
       to={`/app/rooms/${r.address}`}
       lead={<RoomThumb room={r} />}
-      label={r.market.title}
+      label={shortTitle(r.market.title)}
+      hint={r.market.title}
       badge={unread.get(r.address) ?? null}
       onNavigate={onNavigate}
     />
@@ -46,7 +47,12 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
         <Group label={copy.shell.rooms}>
           {rooms.isError ? <Note>{copy.shell.loadFailed}</Note> : null}
           {rooms.data && open.length === 0 ? <Note>{copy.shell.noRooms}</Note> : null}
-          {open.map(item)}
+          {byCategory(open).map(([category, list]) => (
+            <div key={category} className="flex flex-col gap-px">
+              <span className="px-2.5 pt-1.5 pb-0.5 text-micro font-medium text-mute-text">{category}</span>
+              {list.map(item)}
+            </div>
+          ))}
         </Group>
         <Group label={copy.shell.agents}>
           {scores.data?.map((f) => (
@@ -70,6 +76,14 @@ export function SidePanel({ onNavigate }: { onNavigate?: () => void }) {
       {rooms.data ? <NextResult rooms={rooms.data} /> : null}
     </div>
   );
+}
+
+/** Open rooms by World's category (Crypto first, then leagues A–Z), each keeping the API's lock order. */
+function byCategory(rooms: Room[]): [string, Room[]][] {
+  const groups = new Map<string, Room[]>();
+  for (const r of rooms) groups.set(r.market.category, [...(groups.get(r.market.category) ?? []), r]);
+  const rank = (c: string) => (c === "Crypto" ? "" : c);
+  return [...groups.entries()].sort(([a], [b]) => rank(a).localeCompare(rank(b)));
 }
 
 function Group({
@@ -107,6 +121,8 @@ function SideItem(props: {
   to: string;
   lead: ReactNode;
   label: string;
+  /** The full name, shown on hover when the label is shortened. */
+  hint?: string;
   badge?: number | null;
   meta?: string;
   onNavigate?: () => void;
@@ -115,6 +131,7 @@ function SideItem(props: {
     <NavLink
       to={props.to}
       onClick={props.onNavigate}
+      title={props.hint !== props.label ? props.hint : undefined}
       className={({ isActive }) =>
         `flex h-7.5 items-center gap-2.25 rounded-item border px-2.5 text-nav transition-colors duration-150 ${
           isActive
