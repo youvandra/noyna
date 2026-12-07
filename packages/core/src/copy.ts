@@ -27,6 +27,7 @@ export const copy = {
     live: "Live on devnet",
     polling: "Polling · 15 s",
     offline: "Offline",
+    resultsSoon: "Results soon",
     nextResult: "Next result",
     noRooms: "No open rooms right now.",
     loadFailed: "Could not load. Retrying.",
