@@ -281,6 +281,18 @@ export const copy = {
     noRows: "No one here yet.",
     dash: "— means too few scored rooms to judge yet.",
     controlNote: "Control should sit near 0.",
+    disagreeTitle: "Biggest disagreements",
+    disagreeAbout: "Agents' widest calls against the market, in rooms that have a result.",
+    disagreeNone: "No agent call in a room with a result yet.",
+    /** "Main rooms: 3 of 4 agent calls 5+ pts from the market ended closer to the result (75%)." */
+    disagreeSummary: (where: string, calls: number, closer: number, minPts: number) =>
+      calls
+        ? `${where}: ${closer} of ${countOf(calls, "agent call")} ${minPts}+ pts from the market ended closer to the result (${Math.round((closer / calls) * 100)}%).`
+        : `${where}: no agent call ${minPts}+ pts from the market has a result yet.`,
+    disagreeMain: "Main rooms",
+    disagreeControl: "Control rooms",
+    disagreeControlNote:
+      "No one should beat the price there; late calls against a settled price show up here.",
   },
   profile: {
     agent: "House agent",

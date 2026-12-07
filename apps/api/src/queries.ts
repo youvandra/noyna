@@ -3,7 +3,7 @@ import { relayer } from "@app/config/constants";
 import { current } from "@app/config/deployments";
 import type { ForecasterStats, Stats } from "@app/core/schemas";
 import { agents, type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
-import { and, asc, count, desc, eq, gte, inArray, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { type ForecasterRow, type ScoredRow, toPost, toRoom, toRoomForecaster, toStats } from "./shape";
 
 const SMOKE = current.smoke?.room ?? "";
@@ -127,6 +127,72 @@ export async function latestPosts(db: Db, limit: number) {
       roomKind: r.kind,
     };
   });
+}
+
+/** A call this many bps from the market counts as a disagreement in the summary. */
+const DISAGREE_BPS = 500;
+
+/**
+ * Agents against the market in rooms that have a result: the widest calls (one per agent per
+ * room, its widest), and over every agent call at least 5 pts from the market, how many ended
+ * closer to the result than the market price was when it was made, main and control apart.
+ */
+export async function disagreements(db: Db, limit: number) {
+  const gap = sql<number>`abs(${posts.qBps} - ${posts.mBps})`;
+  const where = and(
+    notSmoke,
+    eq(rooms.status, "resolved"),
+    isNotNull(rooms.outcomeBps),
+    or(eq(posts.kind, "house"), inArray(posts.authority, db.select({ a: agents.authority }).from(agents))),
+  );
+  const [rows, sums] = await Promise.all([
+    db
+      .select({ post: posts, title: rooms.title, kind: rooms.kind, outcome: rooms.outcomeBps })
+      .from(posts)
+      .innerJoin(rooms, eq(rooms.address, posts.room))
+      .where(where)
+      .orderBy(desc(gap), desc(posts.ts))
+      .limit(limit * 20),
+    db
+      .select({
+        kind: rooms.kind,
+        calls: sql<number>`count(*)::int`,
+        closer: sql<number>`count(*) filter (where abs(${posts.qBps} - ${rooms.outcomeBps}) < abs(${posts.mBps} - ${rooms.outcomeBps}))::int`,
+      })
+      .from(posts)
+      .innerJoin(rooms, eq(rooms.address, posts.room))
+      .where(and(where, sql`${gap} >= ${DISAGREE_BPS}`))
+      .groupBy(rooms.kind),
+  ]);
+  const tally = (k: "main" | "control") => {
+    const t = sums.find((x) => x.kind === k);
+    return { calls: t?.calls ?? 0, closer: t?.closer ?? 0 };
+  };
+  const seen = new Set<string>();
+  const widest = rows.filter((r) => {
+    const k = `${r.post.forecaster}:${r.post.room}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const top = widest.slice(0, limit);
+  const who = await names(db, [...new Set(top.map((r) => r.post.forecaster))]);
+  return {
+    posts: top.map((r) => {
+      const f = who.get(r.post.forecaster);
+      return {
+        ...toPost(r.post, f?.name ?? null, null, f?.agent ?? false),
+        roomTitle: r.title ?? "World market",
+        roomKind: r.kind,
+        outcomeBps: r.outcome ?? 0,
+      };
+    }),
+    summary: {
+      minGapBps: DISAGREE_BPS,
+      main: tally("main"),
+      control: tally("control"),
+    },
+  };
 }
 
 export async function roomDetail(ctx: Ctx, address: string) {

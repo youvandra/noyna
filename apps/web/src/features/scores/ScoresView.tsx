@@ -11,10 +11,12 @@ import { WalletMark } from "../../components/shell/WalletMark";
 import { OutsideTag } from "../../components/ui/OutsideTag";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { type ForecasterStats, useScoreboard } from "../../lib/api";
+import { Disagreements } from "./Disagreements";
 
 // Scoreboard (T16): house agents or people, last 7 days or all time. Each row: "Right x of n",
 // the main total (losses included), the main per-room mean with its 95% interval, the label
-// (scoring.md "Significance") and the control mean. "—" where there is too little to judge.
+// (scoring.md "Significance") and the control mean. "—" where there is too little to judge. On the
+// agents tab, the biggest agent-vs-market disagreements follow.
 const tabs: Tab[] = [
   { id: "house", label: copy.shell.agents },
   { id: "user", label: copy.board.people },
@@ -63,6 +65,7 @@ export function ScoresView() {
             {copy.methodology}
           </Link>
         </p>
+        {kind === "house" ? <Disagreements /> : null}
       </div>
     </>
   );
