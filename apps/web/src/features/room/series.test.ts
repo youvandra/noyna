@@ -7,6 +7,7 @@ import {
   gapPts,
   gapText,
   grid,
+  lastAgentTs,
   marketLine,
   type PostIn,
   type Range,
@@ -74,6 +75,18 @@ describe("words", () => {
     expect(agoText(4.4)).toBe("4 s");
     expect(agoText(185)).toBe("3 min");
     expect(agoText(7300)).toBe("2 h");
+  });
+
+  it("finds the latest house call and skips people", () => {
+    const post = (ts: number, kind: "house" | "user") => ({
+      ts,
+      forecaster: "a",
+      kind,
+      qBps: 5000,
+      mBps: 5000,
+    });
+    expect(lastAgentTs([post(30, "house"), post(10, "house"), post(50, "user")])).toBe(30);
+    expect(lastAgentTs([post(50, "user")])).toBeNull();
   });
 });
 

@@ -32,6 +32,13 @@ export function marketLine(ticks: TickIn[]): Point[] {
   return out;
 }
 
+/** When the latest house call was made, or null before any. */
+export function lastAgentTs(posts: PostIn[]): number | null {
+  let last: number | null = null;
+  for (const p of posts) if (p.kind === "house" && (last === null || p.ts > last)) last = p.ts;
+  return last;
+}
+
 /** The agents' current average, or null before any house call. */
 export function agentsNow(posts: PostIn[]): number | null {
   return agentsLine(posts).at(-1)?.bps ?? null;

@@ -36,7 +36,7 @@ import { CallDock } from "../call/CallDock";
 import { useCallFlow } from "../call/useCallFlow";
 import { RoomChart } from "./chart/RoomChart";
 import { RoomStrip } from "./RoomStrip";
-import { agentsNow, verdict } from "./series";
+import { agentsNow, lastAgentTs, verdict } from "./series";
 import { WorldCard } from "./WorldCard";
 
 // Room page (T14, KONSEP §3.4): the chart with its numbers on top, every call as evidence below,
@@ -107,6 +107,7 @@ function Loaded({ room: r, data }: { room: Room; data: Data }) {
   }, []);
   const { aside } = useLayout();
   const agentsBps = useMemo(() => agentsNow(data.posts), [data.posts]);
+  const agentsTs = useMemo(() => lastAgentTs(data.posts), [data.posts]);
   // The call flow lives here, outside the "can call" gate: a call in flight survives the lock.
   const call = useCallFlow(r, data.posts, now);
   const dock = (r.status === "open" && now < r.closeTs) || call.flow.open || call.flow.step.k !== "idle";
@@ -182,6 +183,7 @@ function Loaded({ room: r, data }: { room: Room; data: Data }) {
               <RoomStrip
                 room={r}
                 agentsBps={agentsBps}
+                agentsTs={agentsTs}
                 scoredPosts={stats.data?.housePostsScored ?? null}
                 now={now}
                 at={at}
