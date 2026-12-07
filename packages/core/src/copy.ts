@@ -222,6 +222,12 @@ export const copy = {
     closedDock: "Calls closed for the final stretch",
     opensIn: "Calls open in",
   },
+  share: {
+    call: "Share call",
+    copied: "Link copied",
+    copyThis: "Copy this link to share your call",
+    text: (title: string) => `My call on ${title}. Make yours on Noyna.`,
+  },
   notes: {
     activity: "Activity",
     lockSoon: "Calls close in 5 minutes",

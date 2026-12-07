@@ -7,7 +7,7 @@ import { ops } from "@app/config/constants";
 import { cells } from "@app/core/board";
 import { copy } from "@app/core/copy";
 import { sentenceFor } from "@app/core/errors";
-import { shortId } from "@app/core/format";
+import { shortId, shortTitle } from "@app/core/format";
 import * as schemas from "@app/core/schemas";
 import type { Db, LiveEvent } from "@app/db";
 import { type Context, Hono } from "hono";
@@ -15,6 +15,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { listAgent } from "./agents";
 import type { CountryOf } from "./geo";
+import { callCardFor, callSvg, describeCall } from "./og/call";
 import { type Meta, withMeta } from "./og/page";
 import { boardSvg, profileSvg } from "./og/people";
 import { cardPng, svgPng } from "./og/render";
@@ -143,6 +144,19 @@ export function createApp({
       svgPng(`f:${JSON.stringify(d.forecaster)}`, () => profileSvg(d.forecaster)),
     );
   });
+  // One person's call in a room and its score once resolved (og/call.ts).
+  app.get("/og/calls/:room/:file", async (c) => {
+    const room = address.safeParse(c.req.param("room"));
+    const who = address.safeParse(c.req.param("file").replace(/\.png$/, ""));
+    if (!room.success || !who.success) return c.json({ error: "Not found." }, 404);
+    const d = await q.roomDetail(ctx(undefined), room.data);
+    const card = d ? callCardFor(d.room, d.posts, who.data, now()) : null;
+    if (!card) return c.json({ error: "Not found." }, 404);
+    return png(
+      c,
+      svgPng(`c:${JSON.stringify(card)}`, () => callSvg(card)),
+    );
+  });
   app.get("/og/scores.png", async (c) => {
     const rows = await q.scoreboardRows(db, "house", null, ranked);
     return png(
@@ -164,6 +178,19 @@ export function createApp({
     const id = address.safeParse(c.req.param("id"));
     const d = id.success ? await q.roomDetail(ctx(undefined), id.data) : null;
     if (!d) return page(c, null);
+    // A shared call: /app/rooms/<room>?by=<wallet> previews that person's call, not the room.
+    const by = address.safeParse(c.req.query("by"));
+    const call = by.success ? callCardFor(d.room, d.posts, by.data, now()) : null;
+    if (by.success && call) {
+      const who = call.name ?? shortId(call.authority);
+      return page(c, {
+        title: `${who} on ${shortTitle(call.title)} · Noyna`,
+        description: describeCall(call),
+        url: `${siteUrl}/app/rooms/${d.room.address}?by=${by.data}`,
+        image: `${siteUrl}/api/og/calls/${d.room.address}/${by.data}.png?v=${stamp(call)}`,
+        imageAlt: `${who} on ${call.title}: ${describeCall(call)}`,
+      });
+    }
     const card = cardFor(d.room, d.posts, now());
     return page(c, {
       title: `${card.title} · Noyna`,

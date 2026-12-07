@@ -1,6 +1,7 @@
 import { protocol } from "@app/config/constants";
 import { copy } from "@app/core/copy";
 import { gapPoints, ptsText } from "@app/core/encoding";
+import { shortTitle } from "@app/core/format";
 import { CALL_MAX_BPS, CALL_MIN_BPS, callPresets, clampCall, stakePreview } from "@app/core/score";
 import { ArrowUpRight, Check, LoaderCircle, Lock } from "lucide-react";
 import { type RefObject, useId, useRef } from "react";
@@ -8,6 +9,7 @@ import { Notch } from "../../components/ui/Notch";
 import { Value } from "../../components/ui/Value";
 import type { Room } from "../../lib/api";
 import { untilText } from "../../lib/time";
+import { ShareCall } from "../share/ShareCall";
 import { sending } from "./flow";
 import { ReviewDialog } from "./ReviewDialog";
 import type { CallFlow } from "./useCallFlow";
@@ -47,7 +49,7 @@ function QuietDock(props: { room: Room; now: number; c: CallFlow }) {
         <Lock size={15} strokeWidth={1.8} aria-hidden />
         {now < r.openTs ? `${copy.call.opensIn} ${untilText(r.openTs, now)}` : copy.call.closedDock}
       </p>
-      <DockStatus c={c} />
+      <DockStatus room={r} c={c} />
     </section>
   );
 }
@@ -140,7 +142,7 @@ function ActiveDock(props: {
         </span>
       </div>
 
-      <DockStatus c={c} />
+      <DockStatus room={r} c={c} />
     </section>
   );
 }
@@ -188,7 +190,7 @@ function Picks(props: { room: Room; now: number; c: CallFlow; disabled: boolean 
 }
 
 /** What a call sent with the dialog closed did: the result lands here, never as a lost popup. */
-function DockStatus({ c }: { c: CallFlow }) {
+function DockStatus({ room, c }: { room: Room; c: CallFlow }) {
   const s = c.flow.step;
   if (c.flow.open) return null;
   if (sending(s))
@@ -213,6 +215,7 @@ function DockStatus({ c }: { c: CallFlow }) {
         >
           {copy.call.viewTx} <ArrowUpRight size={13} aria-hidden />
         </a>
+        {c.me ? <ShareCall room={room.address} who={c.me} title={shortTitle(room.market.title)} /> : null}
       </p>
     );
   return null;
