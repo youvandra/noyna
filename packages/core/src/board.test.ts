@@ -6,6 +6,8 @@ const base: ForecasterStats = {
   address: "A",
   authority: "B",
   kind: "house",
+  agent: false,
+  homepage: null,
   name: "Quant",
   rooms: 0,
   roomsPosted: 0,

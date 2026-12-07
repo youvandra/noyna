@@ -8,6 +8,7 @@ import { AgentMark } from "../../components/shell/AgentMark";
 import { PanelButton } from "../../components/shell/AppShell";
 import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { WalletMark } from "../../components/shell/WalletMark";
+import { OutsideTag } from "../../components/ui/OutsideTag";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { type ForecasterStats, useScoreboard } from "../../lib/api";
 
@@ -141,6 +142,7 @@ function Board({ rows }: { rows: ForecasterStats[] }) {
                     <WalletMark id={f.authority} size={26} />
                   )}
                   <span className="text-name font-semibold text-ink">{f.name ?? shortId(f.authority)}</span>
+                  {f.agent ? <OutsideTag /> : null}
                 </Link>
               </th>
               <td className="py-2.5 pr-4 text-small text-ink-soft">

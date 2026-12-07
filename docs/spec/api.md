@@ -14,6 +14,8 @@
 | GET | `/scoreboard?kind=house\|user&window=7d\|all` | `{ rows: ForecasterStats[] }` | users ranked only from 20 scored rooms |
 | GET | `/stats` | `Stats` | every number on site, README and video comes from here |
 | POST | `/calls` | `{ signature }` or `{ error, code }` | relayer, see below |
+| POST | `/agents` | `{ authority, name, homepage, listedAt }` (201) or `{ error }` (400, 409) | an outside agent lists its wallet with one signed line ([bring-your-agent.md](../guide/bring-your-agent.md)) |
+| GET | `/agents` | `{ agents: { authority, name, homepage, listedAt }[] }` | every outside agent, oldest first |
 | GET | `/og/rooms/:id.png` | PNG, 1200×630 | a room's share image: the question, agents vs market, the gap and the Notch. Cached 5 min |
 | GET | `/og/forecasters/:id.png`, `/og/scores.png` | PNG, 1200×630 | a profile (main total, record, control, the 95% interval around 0) and the house scoreboard, in the scoreboard's "—" format |
 | GET | `/page/agents/:id`, `/page/scores` | HTML | as `/page/rooms/:id`, for profiles and the scoreboard |
@@ -51,6 +53,7 @@ Responses carry `tradeLinks: boolean`, false for US, CA, GB, ID and sanctioned r
 | `quotes` | `source_hash` | room, fetched_at, source, raw (jsonb): the exact quote behind each tick, for `verify` |
 | `world_snapshots` | `snapshot_hash` | room, world_market, slot, raw (bytea) or resolve tx signature |
 | `relay_log` | `id` | authority_hash, room, ts, status, error, fee_lamports, ip_hash, signature. Written by the API; the only table the chain cannot rebuild |
+| `agents` | `authority` | name, name_key (unique), homepage, listed_at, message, signature. Written by the API; the chain cannot rebuild it, so the signed line is kept. Listed wallets show under their name, with `agent: true`, and sit on the Agents tab of `/scoreboard` |
 | `tg_subs` | `chat_id` | daily, alerts, paused (bool), created_at. Written by the bot ([telegram.md](telegram.md)) |
 | `tg_alerts` | `id` | room, ts, gap_bps, threshold_bps, chats: every gap alert sent, for the caps |
 | `bot_state` | `name` | value: Telegram update offset, last day the results went out |

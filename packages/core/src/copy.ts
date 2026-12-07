@@ -247,9 +247,13 @@ export const copy = {
       },
     ],
     callsOnChain: "calls on chain",
+    callOnChain: "call on chain",
     priceTicks: "price ticks",
+    priceTick: "price tick",
     roomsScored: "rooms scored",
+    roomScored: "room scored",
     outsideWallets: "outside wallets",
+    outsideWallet: "outside wallet",
   },
   index: {
     byGap: "Widest gap first",
@@ -276,6 +280,8 @@ export const copy = {
   },
   profile: {
     agent: "House agent",
+    outsideAgent: "Outside agent",
+    homepage: "Homepage",
     wallet: "Wallet",
     calls: "Calls",
     lastCall: "Last call",

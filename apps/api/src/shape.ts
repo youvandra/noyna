@@ -7,7 +7,8 @@ import type { forecasterRooms, forecasters, posts, rooms } from "@app/db";
 
 export type RoomRow = typeof rooms.$inferSelect;
 export type PostRow = typeof posts.$inferSelect;
-export type ForecasterRow = typeof forecasters.$inferSelect;
+/** A forecaster row, with its outside-agent listing laid over it when it has one (queries.listed). */
+export type ForecasterRow = typeof forecasters.$inferSelect & { agent?: boolean; homepage?: string | null };
 export type ForecasterRoomRow = typeof forecasterRooms.$inferSelect;
 
 /** Trade links are hidden where we do not offer them, and when the country is unknown. */
@@ -61,13 +62,14 @@ export function toRoom(
   };
 }
 
-export function toPost(p: PostRow, name: string | null, sE8: number | null): Post {
+export function toPost(p: PostRow, name: string | null, sE8: number | null, agent = false): Post {
   return {
     room: p.room,
     forecaster: p.forecaster,
     authority: p.authority,
     kind: p.kind,
     name,
+    agent,
     via: p.via,
     ts: p.ts,
     index: p.postIndex,
@@ -85,6 +87,7 @@ export function toRoomForecaster(fr: ForecasterRoomRow, f: ForecasterRow | undef
   return {
     forecaster: fr.forecaster,
     name: f?.name ?? null,
+    agent: f?.agent ?? false,
     kind: f?.kind ?? "user",
     qBps: fr.lastQ,
     late: fr.late,
@@ -120,6 +123,8 @@ export function toStats(f: ForecasterRow, rows: ScoredRow[], postCount: number, 
     authority: f.authority,
     kind: f.kind,
     name: f.name,
+    agent: f.agent ?? false,
+    homepage: f.homepage ?? null,
     rooms: main.length,
     roomsPosted: main.filter((r) => r.posted).length,
     roomsRight: main.filter((r) => r.posted && r.right).length,
@@ -136,5 +141,7 @@ export function toStats(f: ForecasterRow, rows: ScoredRow[], postCount: number, 
 
 /** Users are ranked only after this many scored rooms; houses always. */
 export function ranked(s: ForecasterStats): boolean {
-  return s.kind === "house" || s.rooms >= scoreboard.minRoomsToRankUser;
+  // A listed outside agent shows from its first call, so a new agent can see itself on the board;
+  // a name with no calls never does.
+  return s.kind === "house" || (s.agent && s.posts > 0) || s.rooms >= scoreboard.minRoomsToRankUser;
 }

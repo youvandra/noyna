@@ -23,7 +23,7 @@ export type Reply = {
 };
 
 /** 64 signature bytes from base58, or null. */
-function decodeSignature(b58: string): Uint8Array | null {
+export function decodeSignature(b58: string): Uint8Array | null {
   try {
     const b = utils.bytes.bs58.decode(b58);
     return b.length === 64 ? b : null;
@@ -32,7 +32,7 @@ function decodeSignature(b58: string): Uint8Array | null {
   }
 }
 
-function signatureValid(message: Uint8Array, signature: Uint8Array, authority: PublicKey): boolean {
+export function signatureValid(message: Uint8Array, signature: Uint8Array, authority: PublicKey): boolean {
   const key = createPublicKey({
     key: Buffer.concat([ED25519_SPKI, authority.toBuffer()]),
     format: "der",

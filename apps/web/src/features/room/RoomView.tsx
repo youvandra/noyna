@@ -22,6 +22,7 @@ import { ChannelBar, type Tab } from "../../components/shell/ChannelBar";
 import { DateDivider } from "../../components/shell/MessageRow";
 import { WalletMark } from "../../components/shell/WalletMark";
 import { IconButton } from "../../components/ui/Button";
+import { OutsideTag } from "../../components/ui/OutsideTag";
 import { RoomSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type Post, type Room, useRoom, useStats } from "../../lib/api";
@@ -329,6 +330,7 @@ function CallRow(props: {
           >
             {p.name ?? shortId(p.authority)}
           </Link>
+          {p.agent ? <OutsideTag /> : null}
           <time dateTime={new Date(p.ts * 1000).toISOString()} className="shrink-0 text-meta text-mute-text">
             {clock(p.ts)}
           </time>

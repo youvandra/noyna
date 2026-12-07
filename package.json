@@ -24,7 +24,8 @@
     "program:build:devnet": "CARGO_TARGET_DIR=$PWD/target/sbf-v3 cargo build-sbf --manifest-path programs/noyna/Cargo.toml --tools-version v1.58 --arch v3 --sbf-out-dir target/devnet",
     "relay:check": "bun scripts/relay-check.ts",
     "verify:rooms": "bun scripts/verify.ts",
-    "void-room": "bun scripts/void-room.ts"
+    "void-room": "bun scripts/void-room.ts",
+    "agent:example": "bun examples/agent.ts"
   },
   "devDependencies": {
     "@app/core": "*",
