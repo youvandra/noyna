@@ -1,6 +1,7 @@
 import { protocol } from "@app/config/constants";
 import { copy } from "@app/core/copy";
-import { CALL_MAX_BPS, CALL_MIN_BPS } from "@app/core/score";
+import { gapPoints, ptsText } from "@app/core/encoding";
+import { CALL_MAX_BPS, CALL_MIN_BPS, callPresets, clampCall, stakePreview } from "@app/core/score";
 import { ArrowUpRight, Check, LoaderCircle, Lock } from "lucide-react";
 import { type RefObject, useId, useRef } from "react";
 import { Notch } from "../../components/ui/Notch";
@@ -116,6 +117,8 @@ function ActiveDock(props: {
         </button>
       </form>
 
+      <Picks room={r} now={now} c={c} disabled={busy} />
+
       <div className="mt-2.5 flex items-center gap-3">
         <label htmlFor={ids.reason} className="sr-only">
           {copy.call.reason}
@@ -139,6 +142,47 @@ function ActiveDock(props: {
 
       <DockStatus c={c} />
     </section>
+  );
+}
+
+/**
+ * Quick picks (market, agents' average, ±5, ±10) and what the draft would score, so the first
+ * call is not the market price by accident. The same numbers as the review dialog.
+ */
+function Picks(props: { room: Room; now: number; c: CallFlow; disabled: boolean }) {
+  const { room: r, now, c, disabled } = props;
+  const q = clampCall(c.draft.pct * 100);
+  const m = r.marketPriceBps;
+  const stake = stakePreview(q, m, r.lockTs - now, r.lockTs - r.openTs);
+  const pts = (v: number) => ptsText(v, Math.abs(v) >= 0.05 && Math.abs(v) < 10 ? 1 : 0);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div role="group" aria-label={copy.call.presets} className="flex flex-wrap gap-1">
+        {callPresets(c.draft.pct, m, r.agentsBps).map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            disabled={disabled}
+            aria-pressed={p.pct === c.draft.pct && (p.id === "market" || p.id === "agents")}
+            onClick={() => c.setDraft((d) => ({ ...d, pct: p.pct }))}
+            className="h-7 rounded-pill border border-line px-2.5 text-label text-ink-soft transition-colors duration-150 hover:border-line-strong hover:text-ink aria-pressed:border-ink aria-pressed:text-ink disabled:opacity-50"
+          >
+            {copy.call.preset[p.id]}
+          </button>
+        ))}
+      </div>
+      <p className="ml-auto flex flex-wrap items-baseline gap-x-2 font-mono text-meta text-ink-soft tabular-nums">
+        <span className="text-ink">
+          {ptsText(gapPoints(q, m))} <span className="font-sans text-mute-text">{copy.call.edge}</span>
+        </span>
+        <span>
+          <span className="font-sans text-mute-text">{copy.call.ifYes}</span> {pts(stake.yes)}
+        </span>
+        <span>
+          <span className="font-sans text-mute-text">{copy.call.ifNo}</span> {pts(stake.no)}
+        </span>
+      </p>
+    </div>
   );
 }
 

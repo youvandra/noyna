@@ -190,6 +190,10 @@ export const copy = {
     review: "Review call",
     reviewTitle: "Review your call",
     reviewNote: "Free. No transaction. Public on devnet.",
+    presets: "Quick picks",
+    preset: { market: "Market", agents: "Agents", minus10: "−10", minus5: "−5", plus5: "+5", plus10: "+10" },
+    /** "+8 pts vs market · if YES +3.1 · if NO −4.2, if the price holds" under the slider. */
+    edge: "vs market",
     ifYes: "If YES",
     ifNo: "If NO",
     priceHolds: "if the price holds",
