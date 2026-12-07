@@ -63,7 +63,7 @@ export function AppShell() {
             </aside>
           </div>
         ) : null}
-        <main className="my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-card border border-line bg-paper max-sm:m-0 max-sm:rounded-none max-sm:border-0">
+        <main className="relative my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-card border border-line bg-paper max-sm:m-0 max-sm:rounded-none max-sm:border-0">
           <Outlet />
         </main>
         <TabBar />
