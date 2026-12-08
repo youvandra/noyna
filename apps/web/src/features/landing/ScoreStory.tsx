@@ -277,7 +277,7 @@ function Scene({ p }: { p: MotionValue<number> }) {
       </div>
       <m.div
         style={{ opacity: scoreIn }}
-        className="rounded-item border border-line bg-white/90 px-3 py-2 font-mono text-meta tabular-nums shadow-card max-sm:mt-2 sm:absolute sm:top-3 sm:left-3"
+        className="rounded-item border border-line bg-white/90 px-3 py-2 font-mono text-meta tabular-nums shadow-card max-sm:mt-2 sm:absolute sm:right-3 sm:bottom-3"
       >
         <p className="text-mute-text">
           {s.call} <Value kind="call" bps={CALL * 100} /> · {CALL_GAP} {s.fromResult}
