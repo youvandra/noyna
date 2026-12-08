@@ -15,7 +15,8 @@ import { CellsSkeleton, RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
 import { clock } from "../../lib/time";
-import { FollowButton, keyOf, PaperCells, TradeText, usePaper } from "../follow/paper";
+import { Factsheet } from "../follow/Factsheet";
+import { FollowButton, keyOf, PaperCells, TradeText, useBookSummary, usePaper } from "../follow/paper";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on
 // the scoreboard, every room it is in (a call shows before its room is scored; losses shown as
@@ -26,6 +27,7 @@ export function ProfileView() {
   const f = q.data?.forecaster;
   const house = f?.kind === "house";
   const paper = usePaper(q.data?.posts, q.data?.rooms);
+  const summary = useBookSummary(f?.address ?? id, q.data ? paper.summary : null);
   // Rooms it called first; the rooms it is enrolled in but never called fold away.
   const called = q.data?.rooms.filter((r) => r.qBps !== null) ?? [];
   const silent = q.data?.rooms.filter((r) => r.qBps === null) ?? [];
@@ -75,17 +77,20 @@ export function ProfileView() {
             <Numbers f={f} />
             {anyDash([f]) ? <p className="mt-2 text-meta text-mute-text">{copy.board.dash}</p> : null}
             <DateDivider label={copy.follow.paper} />
-            {paper.summary.trades ? (
-              <>
-                <PaperCells s={paper.summary} />
-                <p className="mt-2 text-meta text-mute-text">
-                  {copy.follow.how}
-                  {f.posts > q.data.posts.length ? ` ${copy.follow.latest}` : ""}
-                </p>
-              </>
-            ) : (
-              <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
-            )}
+            <Factsheet
+              f={f}
+              rooms={q.data.rooms}
+              fallback={
+                summary?.trades ? (
+                  <>
+                    <PaperCells s={summary} />
+                    <p className="mt-2 text-meta text-mute-text">{copy.follow.how}</p>
+                  </>
+                ) : (
+                  <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
+                )
+              }
+            />
             {q.data.posts.length ? (
               <>
                 <DateDivider label={`${f.posts} ${f.posts === 1 ? "call" : "calls"}`} />

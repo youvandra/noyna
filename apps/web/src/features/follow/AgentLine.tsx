@@ -13,7 +13,7 @@ import { Link } from "react-router";
 import { AgentMark } from "../../components/shell/AgentMark";
 import { WalletMark } from "../../components/shell/WalletMark";
 import type { Post, Profile } from "../../lib/api";
-import { FollowButton, pnlColor } from "./paper";
+import { FollowButton, pnlColor, useBookSummary } from "./paper";
 
 export type Row = { post: Post; trade: PaperTrade; title: string };
 
@@ -36,7 +36,10 @@ export function AgentLine(props: {
   q: { data?: Profile; isError: boolean };
 }) {
   const d = props.q.data;
-  const s = useMemo(() => (d ? paperSummary(paperRows(d).map((r) => r.trade)) : null), [d]);
+  const s = useBookSummary(
+    props.address,
+    useMemo(() => (d ? paperSummary(paperRows(d).map((r) => r.trade)) : null), [d]),
+  );
   const name = d?.forecaster.name ?? props.name;
   const house = d ? d.forecaster.kind === "house" : true;
   const authority = d?.forecaster.authority ?? props.address;

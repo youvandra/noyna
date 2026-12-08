@@ -1,7 +1,15 @@
 // Reads behind each route. Rooms from the setup smoke test are left out of every answer.
 import { relayer } from "@app/config/constants";
 import { current } from "@app/config/deployments";
-import type { ForecasterStats, Stats } from "@app/core/schemas";
+import {
+  maxDrawdown,
+  type PaperRoom,
+  paperCurve,
+  paperSummary,
+  paperTrades,
+  stakeResultCents,
+} from "@app/core/paper";
+import type { ForecasterStats, PaperBook, Stats } from "@app/core/schemas";
 import { agents, type Db, forecasterRooms, forecasters, posts, rooms, ticks } from "@app/db";
 import {
   and,
@@ -479,4 +487,74 @@ export async function agentList(db: Db) {
     })
     .from(agents)
     .orderBy(asc(agents.listedAt));
+}
+
+/**
+ * Paper books (Follow agent) over every call, not the profile's latest 100: one share per call at
+ * the price when it was made (core/paper.ts). `ids` (address or wallet) null means every house agent and listed
+ * outside agent, the Agent Arena.
+ */
+export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBook[]> {
+  const all = await listed(
+    db,
+    ids
+      ? await db
+          .select()
+          .from(forecasters)
+          .where(or(inArray(forecasters.address, ids), inArray(forecasters.authority, ids)))
+      : await db.select().from(forecasters),
+  );
+  const fs = ids ? all : all.filter((f) => f.kind === "house" || f.agent);
+  if (!fs.length) return [];
+  const rows = await db
+    .select({ post: posts, room: rooms })
+    .from(posts)
+    .innerJoin(rooms, eq(rooms.address, posts.room))
+    .where(
+      and(
+        notSmoke,
+        inArray(
+          posts.forecaster,
+          fs.map((f) => f.address),
+        ),
+      ),
+    )
+    .orderBy(asc(posts.ts), asc(posts.postIndex));
+  return fs.map((f) => {
+    const mine = rows.filter((r) => r.post.forecaster === f.address);
+    const byRoom = new Map<string, PaperRoom>();
+    const settledAt = new Map<string, number>();
+    for (const { room } of mine) {
+      byRoom.set(room.address, { status: room.status, outcomeBps: room.outcomeBps });
+      if (room.status === "resolved") settledAt.set(room.address, room.resolvedTs ?? room.closeTs);
+    }
+    const trades = paperTrades(
+      mine.map(({ post }) => ({ room: post.room, ts: post.ts, qBps: post.qBps, mBps: post.mBps })),
+      byRoom,
+    );
+    const curve = paperCurve(trades, settledAt);
+    const last = mine.at(-1);
+    return {
+      address: f.address,
+      name: f.name,
+      kind: f.kind,
+      agent: f.agent ?? false,
+      summary: paperSummary(trades),
+      curve,
+      drawdownBps: maxDrawdown(curve),
+      trades: trades.flatMap((t) =>
+        t.side === null || t.status === "void"
+          ? []
+          : [{ ts: t.ts, costBps: t.costBps, pnlBps: t.pnlBps, settledTs: settledAt.get(t.room) ?? null }],
+      ),
+      stake10Cents: stakeResultCents(trades, 10),
+      latest: last
+        ? {
+            ...toPost(last.post, f.name, null, f.agent ?? false),
+            roomTitle: last.room.title ?? "World market",
+            roomKind: last.room.kind,
+          }
+        : null,
+    };
+  });
 }

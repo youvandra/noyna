@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   centsText,
+  maxDrawdown,
   type PaperRoom,
+  paperCurve,
   paperReturn,
   paperSummary,
   paperTrade,
   paperTrades,
   returnText,
+  simulateDelegate,
+  stakeResultCents,
   usdText,
 } from "./paper";
 
@@ -83,5 +87,79 @@ describe("centsText", () => {
     expect(centsText(-40)).toBe("−0.4¢");
     expect(centsText(0)).toBe("0¢");
     expect(centsText(-749)).toBe("−7¢");
+  });
+});
+
+describe("paper curve", () => {
+  const trades = paperTrades(
+    [call(6000, 4000, "a"), call(2000, 3000, "a"), call(6000, 4000, "b"), call(6000, 4000, "c")],
+    new Map<string, PaperRoom>([
+      ["a", yes],
+      ["b", no],
+      ["c", { status: "open", outcomeBps: null }],
+    ]),
+  );
+
+  it("adds every share settled in a room at that room's resolve time", () => {
+    const curve = paperCurve(
+      trades,
+      new Map([
+        ["a", 20],
+        ["b", 10],
+      ]),
+    );
+    // b: −4000 at 10; a: +6000 − 7000 = −1000 at 20
+    expect(curve).toEqual([
+      { ts: 10, pnlBps: -4000 },
+      { ts: 20, pnlBps: -5000 },
+    ]);
+    expect(curve.at(-1)?.pnlBps).toBe(paperSummary(trades).pnlBps);
+  });
+
+  it("measures the largest fall from a running peak, the start included", () => {
+    expect(maxDrawdown([])).toBe(0);
+    expect(
+      maxDrawdown([
+        { ts: 1, pnlBps: 3000 },
+        { ts: 2, pnlBps: -1000 },
+        { ts: 3, pnlBps: 5000 },
+      ]),
+    ).toBe(4000);
+    expect(maxDrawdown([{ ts: 1, pnlBps: -2000 }])).toBe(2000);
+  });
+
+  it("scales each settled call to a dollar stake", () => {
+    // YES at 40¢ won 60¢ → $10 buys 25 shares → +$15; NO at 70¢ lost 70¢ → −$10; YES at 40¢ lost → −$10
+    expect(stakeResultCents(trades, 10)).toBe(1500 - 1000 - 1000);
+  });
+});
+
+describe("delegation simulation", () => {
+  const t = (ts: number, costBps: number, pnlBps: number | null, settledTs: number | null) => ({
+    ts,
+    costBps,
+    pnlBps,
+    settledTs,
+  });
+  const all = { fromTs: 0, toTs: 1_000 };
+
+  it("stakes up to the per-call limit and pays out at settlement", () => {
+    // $5 on YES at 40¢ that wins 60¢: 12.5 shares → +$7.50
+    const r = simulateDelegate([t(10, 4000, 6000, 20)], { totalCents: 2000, perCallCents: 500, ...all });
+    expect(r).toMatchObject({ placed: 1, skipped: 0, stakedCents: 500, pnlCents: 750, openCents: 0 });
+    expect(r.endCents).toBe(2750);
+  });
+
+  it("skips calls while the budget is in use, then reuses settled payouts", () => {
+    const trades = [t(10, 5000, -5000, 100), t(20, 5000, 5000, 30), t(200, 5000, 5000, 300)];
+    const r = simulateDelegate(trades, { totalCents: 500, perCallCents: 500, ...all });
+    // call 1 takes the whole budget and loses it; call 2 finds nothing; call 3 finds nothing either
+    expect(r).toMatchObject({ placed: 1, skipped: 2, pnlCents: -500, endCents: 0 });
+  });
+
+  it("keeps calls outside the window out and counts open stakes at cost", () => {
+    const trades = [t(5, 5000, 5000, 6), t(50, 2000, null, null)];
+    const r = simulateDelegate(trades, { totalCents: 1000, perCallCents: 300, fromTs: 10, toTs: 100 });
+    expect(r).toMatchObject({ placed: 1, stakedCents: 300, openCents: 300, pnlCents: 0, endCents: 1000 });
   });
 });

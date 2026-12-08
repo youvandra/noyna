@@ -312,6 +312,20 @@ export function createApp({
     });
   });
 
+  app.get("/forecasters/:id/paper", async (c) => {
+    const id = address.safeParse(c.req.param("id"));
+    if (!id.success) return c.json({ error: "Not found." }, 404);
+    const [book] = await q.paperBooks(db, [id.data]);
+    if (!book) return c.json({ error: "Not found." }, 404);
+    return c.json({ book: schemas.paperBook.parse(book) });
+  });
+
+  app.get("/arena", async (c) => {
+    c.header("Cache-Control", "public, max-age=30");
+    const books = await q.paperBooks(db, null);
+    return c.json({ agents: z.array(schemas.paperBook).parse(books) });
+  });
+
   app.get("/scoreboard", async (c) => {
     const f = scoreboardQuery.safeParse(c.req.query());
     if (!f.success) return c.json({ error: "Check the filters." }, 400);

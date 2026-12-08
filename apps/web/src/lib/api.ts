@@ -4,6 +4,7 @@ import {
   disagreements,
   feedPost,
   forecasterStats,
+  paperBook,
   post,
   room,
   roomForecaster,
@@ -11,7 +12,7 @@ import {
   stats,
   tick,
 } from "@app/core/schemas";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { connection } from "./live";
 import { localTitles } from "./time";
@@ -81,6 +82,36 @@ export function useForecaster(id: string) {
   });
 }
 
+const arena = z.object({ agents: z.array(paperBook) });
+const book = z.object({ book: paperBook });
+
+/** Agent Arena: every agent's paper book over all its calls. */
+export function useArena() {
+  return useQuery({
+    queryKey: ["arena"],
+    queryFn: () => get("/arena", arena),
+    refetchInterval: 60_000,
+    select: (d) => d.agents,
+  });
+}
+
+/** One agent's paper book over all its calls (the profile shows only the latest 100 calls). */
+const paperQuery = (id: string) => ({
+  queryKey: ["paper", id],
+  queryFn: () => get(`/forecasters/${id}/paper`, book),
+  refetchInterval: 60_000,
+  retry: (n: number, e: Error) => n < 2 && !String(e).includes(" 404"),
+  select: (d: z.infer<typeof book>) => d.book,
+});
+
+export function usePaperBook(id: string) {
+  return useQuery(paperQuery(id));
+}
+
+export function usePaperBooks(ids: string[]) {
+  return useQueries({ queries: ids.map(paperQuery) });
+}
+
 export function useHouseScores() {
   return useQuery({
     queryKey: ["scoreboard", "house"],
@@ -143,6 +174,7 @@ export type Tick = z.infer<typeof tick>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
 export type RoomResult = z.infer<typeof roomResult>;
 export type ForecasterStats = z.infer<typeof forecasterStats>;
+export type PaperBook = z.infer<typeof paperBook>;
 
 export type CallBody = {
   authority: string;
