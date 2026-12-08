@@ -93,6 +93,8 @@ export const paperBook = z.object({
   /** Cumulative P&L after each room settled, bps of $1. */
   curve: z.array(z.object({ ts: unix, pnlBps: z.number().int() })),
   drawdownBps: z.number().int().nonnegative(),
+  /** Scored rooms with a call, main and control alike, and how many scored above 0 (beat the price). */
+  beat: z.object({ right: z.number().int().nonnegative(), rooms: z.number().int().nonnegative() }),
   /** Each copied call, oldest first, for the delegation simulation (core simulateDelegate). */
   trades: z.array(
     z.object({

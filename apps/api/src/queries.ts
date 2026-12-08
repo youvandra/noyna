@@ -520,7 +520,23 @@ export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBoo
       ),
     )
     .orderBy(asc(posts.ts), asc(posts.postIndex));
+  const scoredRooms = await db
+    .select({ forecaster: forecasterRooms.forecaster, s: forecasterRooms.s })
+    .from(forecasterRooms)
+    .innerJoin(rooms, eq(rooms.address, forecasterRooms.room))
+    .where(
+      and(
+        notSmoke,
+        eq(forecasterRooms.scored, true),
+        isNotNull(forecasterRooms.lastQ),
+        inArray(
+          forecasterRooms.forecaster,
+          fs.map((f) => f.address),
+        ),
+      ),
+    );
   return fs.map((f) => {
+    const mineScored = scoredRooms.filter((r) => r.forecaster === f.address);
     const mine = rows.filter((r) => r.post.forecaster === f.address);
     const byRoom = new Map<string, PaperRoom>();
     const settledAt = new Map<string, number>();
@@ -542,6 +558,7 @@ export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBoo
       summary: paperSummary(trades),
       curve,
       drawdownBps: maxDrawdown(curve),
+      beat: { right: mineScored.filter((r) => (r.s ?? 0) > 0).length, rooms: mineScored.length },
       trades: trades.flatMap((t) =>
         t.side === null || t.status === "void"
           ? []
