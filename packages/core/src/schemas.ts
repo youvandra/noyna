@@ -106,6 +106,9 @@ export const paperBook = z.object({
         costBps: z.number().int().nonnegative(),
         pnlBps: z.number().int().nullable(),
         settledTs: unix.nullable(),
+        room: z.string(),
+        /** |call − price| when it was made, bps of $1. */
+        gapBps: z.number().int().nonnegative(),
       }),
     )
     .optional(),
@@ -218,3 +221,20 @@ export type RoomResult = z.infer<typeof roomResult>;
 export type Stats = z.infer<typeof stats>;
 export type PaperBook = z.infer<typeof paperBook>;
 export type CallRequest = z.infer<typeof callRequest>;
+
+/** Who can change a venue's program, read from mainnet (`GET /venue/world`, the venue guard). */
+export const venueControl = z.object({
+  program: z.string(),
+  kind: z.enum(["immutable", "multisig", "key", "unknown"]),
+  authority: z.string().nullable(),
+  multisig: z.string().nullable(),
+  threshold: z.number().int().nullable(),
+  members: z.number().int().nullable(),
+  timelockSecs: z.number().int().nullable(),
+  txIndex: z.number().int().nullable(),
+  deploySlot: z.number().int(),
+  deployTs: unix.nullable(),
+  /** When Noyna read it, unix s. */
+  readTs: unix,
+});
+export type VenueControlRead = z.infer<typeof venueControl>;

@@ -426,8 +426,43 @@ export const copy = {
     days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
     replay: (days: string) =>
       `Replayed over its calls in the last ${days}, at the price when each was made, before fees and slippage.`,
+    rules: "Copy rules",
+    stopLoss: "Stop if the budget falls",
+    stopLossUnit: "% below its peak",
+    minGap: "Only calls at least",
+    minGapUnit: "¢ from the price",
+    onePerRoom: "One position per market",
+    off: "Leave empty for off.",
     placed: "Calls copied",
     skipped: "Skipped, budget in use",
+    filtered: "Left out by a rule",
+    guard: "Venue guard",
+    guardRule:
+      "Pause if World's program changes or its control gets weaker: an upgrade, a new proposal, fewer keys or a shorter delay.",
+    guardReading: "Reading World's program from Solana mainnet…",
+    guardFailed: "World's program could not be read from mainnet just now.",
+    /** "2 of 2 keys can upgrade World's program, with no delay." */
+    guardControl: (v: {
+      kind: string;
+      threshold: number | null;
+      members: number | null;
+      timelockSecs: number | null;
+    }) =>
+      v.kind === "immutable"
+        ? "Nobody can upgrade World's program."
+        : v.kind === "multisig"
+          ? `${v.threshold} of ${v.members} keys can upgrade World's program, ${
+              v.timelockSecs ? `after a ${Math.round(v.timelockSecs / 3600)} h delay` : "with no delay"
+            }.`
+          : v.kind === "key"
+            ? "One key can upgrade World's program, with no delay."
+            : "An account Noyna does not recognise can upgrade World's program.",
+    guardLast: (when: string) => `Last upgraded ${when}. Read from mainnet.`,
+    guardCalm: "No upgrade in this window, so the guard would not have paused.",
+    paused: (when: string, n: number) =>
+      `World's program was upgraded at ${when}; the guard paused. ${n === 1 ? "1 later call was" : `${n} later calls were`} not copied.`,
+    stopped: (when: string, n: number) =>
+      `Stop-loss hit at ${when}. ${n === 1 ? "1 later call was" : `${n} later calls were`} not copied.`,
     staked: "Put on calls",
     pnl: "P&L",
     end: "Budget at the end",

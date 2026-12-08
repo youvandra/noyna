@@ -162,4 +162,51 @@ describe("delegation simulation", () => {
     const r = simulateDelegate(trades, { totalCents: 1000, perCallCents: 300, fromTs: 10, toTs: 100 });
     expect(r).toMatchObject({ placed: 1, stakedCents: 300, openCents: 300, pnlCents: 0, endCents: 1000 });
   });
+
+  it("stops copying once the budget falls the set share below its peak", () => {
+    // $10 budget, $2 a call: +$2, then two −$2 losses take it from a $12 peak to $8 (−33%)
+    const trades = [
+      t(10, 5000, 5000, 11),
+      t(20, 5000, -5000, 21),
+      t(30, 5000, -5000, 31),
+      t(40, 5000, 5000, 41),
+    ];
+    const limits = { totalCents: 1000, perCallCents: 200, ...all };
+    expect(simulateDelegate(trades, limits)).toMatchObject({ placed: 4, halted: 0, stoppedTs: null });
+    const r = simulateDelegate(trades, { ...limits, stopLossPct: 30 });
+    expect(r).toMatchObject({
+      placed: 3,
+      halted: 1,
+      stoppedTs: 31,
+      stoppedBy: "loss",
+      pnlCents: -200,
+      endCents: 800,
+    });
+  });
+
+  it("pauses at the venue guard's time and still settles what was placed", () => {
+    const trades = [t(10, 5000, 5000, 50), t(20, 5000, 5000, 50), t(30, 5000, 5000, 50)];
+    const r = simulateDelegate(trades, { totalCents: 1000, perCallCents: 100, ...all, pauseTs: 15 });
+    expect(r).toMatchObject({ placed: 1, halted: 2, stoppedTs: 15, stoppedBy: "venue", pnlCents: 100 });
+  });
+
+  it("leaves out calls too close to the price and second calls in a room", () => {
+    const trades = [
+      { ...t(10, 5000, 5000, 100), room: "a", gapBps: 300 },
+      { ...t(20, 5000, 5000, 100), room: "a", gapBps: 1200 },
+      { ...t(30, 5000, 5000, 100), room: "b", gapBps: 1500 },
+      { ...t(40, 5000, 5000, 100), room: "b", gapBps: 1800 },
+    ];
+    const limits = { totalCents: 1000, perCallCents: 100, ...all };
+    expect(simulateDelegate(trades, { ...limits, minGapBps: 1000 })).toMatchObject({
+      placed: 3,
+      filtered: 1,
+    });
+    expect(simulateDelegate(trades, { ...limits, onePerRoom: true })).toMatchObject({
+      placed: 2,
+      filtered: 2,
+    });
+    const both = simulateDelegate(trades, { ...limits, minGapBps: 1000, onePerRoom: true });
+    expect(both).toMatchObject({ placed: 2, filtered: 2, stakedCents: 200 });
+  });
 });

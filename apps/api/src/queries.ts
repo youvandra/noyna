@@ -569,6 +569,8 @@ export async function paperBooks(db: Db, ids: string[] | null, withTrades = fals
                     costBps: t.costBps,
                     pnlBps: t.pnlBps,
                     settledTs: settledAt.get(t.room) ?? null,
+                    room: t.room,
+                    gapBps: Math.abs(t.qBps - t.mBps),
                   },
                 ],
           )
