@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from "react";
 import { type ForecasterStats, type RoomResult, usePaperBook } from "../../lib/api";
 import { nowS } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
+import { DelegateButton } from "./DelegateDialog";
 import { PnlChart } from "./PnlChart";
 import { pnlColor } from "./paper";
 
@@ -13,12 +14,7 @@ import { pnlColor } from "./paper";
 // numbers a copy-trading page shows (P&L, return, max drawdown, won and lost), how often its
 // rooms beat the price, how far it is from a label, and "if you had put $X on each call".
 // Paper over past calls, said under the numbers.
-export function Factsheet(props: {
-  f: ForecasterStats;
-  rooms: RoomResult[];
-  fallback: ReactNode;
-  actions?: ReactNode;
-}) {
+export function Factsheet(props: { f: ForecasterStats; rooms: RoomResult[]; fallback: ReactNode }) {
   const q = usePaperBook(props.f.address);
   const now = useNow(30_000);
   const b = q.data;
@@ -65,7 +61,7 @@ export function Factsheet(props: {
       <IfFollowed stake10Cents={b.stake10Cents} settled={s.settled} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-meta text-mute-text">{copy.follow.how}</p>
-        {props.actions}
+        <DelegateButton name={b.name ?? shortId(b.address)} trades={b.trades} />
       </div>
     </div>
   );

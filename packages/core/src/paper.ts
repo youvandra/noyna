@@ -159,3 +159,80 @@ export function stakeResultCents(trades: PaperTrade[], dollarsPerCall: number): 
   }
   return Math.round(cents);
 }
+
+/** One copied call for the delegation simulation: when it was made and when its room settled. */
+export type SimTrade = { ts: number; costBps: number; pnlBps: number | null; settledTs: number | null };
+
+export type DelegateLimits = {
+  /** Budget the agent may use in total, cents. */
+  totalCents: number;
+  /** Most it may put on one call, cents. */
+  perCallCents: number;
+  /** The window the delegation runs over, unix s; calls outside it are not copied. */
+  fromTs: number;
+  toTs: number;
+};
+
+export type DelegateResult = {
+  /** Calls copied within the limits. */
+  placed: number;
+  /** Calls inside the window skipped because the budget was in use. */
+  skipped: number;
+  /** Everything put on calls, cents. */
+  stakedCents: number;
+  /** Profit and loss of the settled copies, cents. */
+  pnlCents: number;
+  /** Stakes still waiting on a result, cents. */
+  openCents: number;
+  /** What the budget is worth at the end: unspent + settled payouts + open stakes at cost, cents. */
+  endCents: number;
+};
+
+/**
+ * Delegated follow, simulated over past calls: the agent spends from one budget, at most
+ * `perCallCents` a call, inside the window. A stake buys stake / cost shares; when the room
+ * settles the payout (shares × $1 if right) goes back to the budget and can be used again. A
+ * call that finds less than 1¢ free is skipped. Nothing is signed or stored.
+ */
+export function simulateDelegate(trades: SimTrade[], l: DelegateLimits): DelegateResult {
+  type Ev = { ts: number; kind: "settle" | "call"; t: SimTrade; stake?: number };
+  const r: DelegateResult = { placed: 0, skipped: 0, stakedCents: 0, pnlCents: 0, openCents: 0, endCents: 0 };
+  const calls = trades
+    .filter((t) => t.costBps > 0 && t.ts >= l.fromTs && t.ts <= l.toTs)
+    .map((t): Ev => ({ ts: t.ts, kind: "call", t }));
+  // Settlements before calls at the same second, so freed budget is usable.
+  const queue: Ev[] = [...calls].sort((a, b) => a.ts - b.ts);
+  const settles: Ev[] = [];
+  let cash = l.totalCents;
+  for (const ev of queue) {
+    settles.sort((a, b) => a.ts - b.ts);
+    while (settles.length && (settles[0] as Ev).ts <= ev.ts) {
+      const s = settles.shift() as Ev;
+      cash += settle(s, r);
+    }
+    const stake = Math.min(l.perCallCents, cash);
+    if (stake < 1) {
+      r.skipped++;
+      continue;
+    }
+    cash -= stake;
+    r.placed++;
+    r.stakedCents += stake;
+    if (ev.t.pnlBps === null || ev.t.settledTs === null) r.openCents += stake;
+    else settles.push({ ts: Math.max(ev.t.settledTs, ev.ts), kind: "settle", t: ev.t, stake });
+  }
+  for (const s of settles) cash += settle(s, r);
+  r.endCents = Math.round(cash + r.openCents);
+  r.pnlCents = Math.round(r.pnlCents);
+  r.stakedCents = Math.round(r.stakedCents);
+  r.openCents = Math.round(r.openCents);
+  return r;
+}
+
+/** A settled copy: its profit goes on the result; returns the payout back to the budget. */
+function settle(s: { t: SimTrade; stake?: number }, r: DelegateResult): number {
+  const stake = s.stake ?? 0;
+  const pnl = (stake * (s.t.pnlBps ?? 0)) / s.t.costBps;
+  r.pnlCents += pnl;
+  return stake + pnl;
+}

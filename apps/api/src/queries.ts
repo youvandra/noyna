@@ -542,6 +542,11 @@ export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBoo
       summary: paperSummary(trades),
       curve,
       drawdownBps: maxDrawdown(curve),
+      trades: trades.flatMap((t) =>
+        t.side === null || t.status === "void"
+          ? []
+          : [{ ts: t.ts, costBps: t.costBps, pnlBps: t.pnlBps, settledTs: settledAt.get(t.room) ?? null }],
+      ),
       stake10Cents: stakeResultCents(trades, 10),
       latest: last
         ? {

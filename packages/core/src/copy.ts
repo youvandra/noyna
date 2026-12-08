@@ -412,6 +412,29 @@ export const copy = {
     ifNone: "Nothing settled yet.",
     ifNote: "Paper, past calls only. It says nothing about the next call.",
   },
+  delegate: {
+    button: "Delegate USDC",
+    badge: "Simulation",
+    title: (name: string) => `Delegate USDC to ${name}`,
+    about:
+      "Set the limits a smart wallet would enforce, and see what they would have done with this agent's past calls.",
+    total: "Total budget",
+    perCall: "Most per call",
+    runsFor: "Runs for",
+    days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
+    replay: (days: string) => `Replayed over its calls in the last ${days}, at the price when each was made.`,
+    placed: "Calls copied",
+    skipped: "Skipped, budget in use",
+    staked: "Put on calls",
+    pnl: "P&L",
+    end: "Budget at the end",
+    waiting: "Still waiting on a result",
+    none: "No calls in that window.",
+    mainnet:
+      "On mainnet the limits live in your smart wallet (a Squads or Swig spending limit): total, per call, expiry, revocable any time. Noyna never holds funds.",
+    nothing: "Nothing is signed, sent or stored.",
+    close: "Close",
+  },
   /** Every score names its scope: "Main +2 pts", "Control −4.5 pts" (KONSEP §3.2). */
   score: { main: "Main", control: "Control" },
   labels: {
