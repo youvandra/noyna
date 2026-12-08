@@ -34,7 +34,7 @@ bun install
 bun run verify:rooms --last 3
 ```
 
-It prints `ok` or the first mismatch for each room and exits 1 if any room fails. Public RPC is rate limited, so three rooms take a few minutes; set `DEVNET_RPC` and `MAINNET_RPC` to go faster.
+It prints `ok` or the first mismatch for each room and exits 1 if any room fails. Public RPC is rate limited and can take many minutes per room; set `DEVNET_RPC` and `MAINNET_RPC` to your own endpoints to go faster.
 
 ## Try it in 60 seconds
 
