@@ -58,7 +58,9 @@ export function Factsheet(props: { f: ForecasterStats; fallback: ReactNode }) {
       <IfFollowed stake10Cents={b.stake10Cents} settled={s.settled} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-meta text-mute-text">{copy.follow.how}</p>
-        <DelegateButton name={b.name ?? shortId(b.address)} trades={b.trades} />
+        {b.kind === "house" || b.agent ? (
+          <DelegateButton name={b.name ?? shortId(b.address)} trades={b.trades} />
+        ) : null}
       </div>
     </div>
   );

@@ -422,7 +422,8 @@ export const copy = {
     perCall: "Most per call",
     runsFor: "Runs for",
     days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
-    replay: (days: string) => `Replayed over its calls in the last ${days}, at the price when each was made.`,
+    replay: (days: string) =>
+      `Replayed over its calls in the last ${days}, at the price when each was made, before fees and slippage.`,
     placed: "Calls copied",
     skipped: "Skipped, budget in use",
     staked: "Put on calls",
@@ -430,6 +431,10 @@ export const copy = {
     end: "Budget at the end",
     waiting: "Still waiting on a result",
     none: "No calls in that window.",
+    noBudget: "Set a total budget and a most-per-call above $0.",
+    /** One line for screen readers: "Budget at the end $129.01, P&L +$29.01, 96 calls copied." */
+    summary: (end: string, pnl: string, placed: number) =>
+      `Budget at the end ${end}, P&L ${pnl}, ${countOf(placed, "call")} copied.`,
     mainnet:
       "On mainnet the limits live in your smart wallet (a Squads or Swig spending limit): total, per call, expiry, revocable any time. Noyna never holds funds.",
     nothing: "Nothing is signed, sent or stored.",
