@@ -15,6 +15,7 @@ import { CellsSkeleton, RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import { type ForecasterStats, type Post, type RoomResult, useForecaster } from "../../lib/api";
 import { clock } from "../../lib/time";
+import { Factsheet } from "../follow/Factsheet";
 import { FollowButton, keyOf, PaperCells, TradeText, useBookSummary, usePaper } from "../follow/paper";
 
 // Profile (T16) for a house agent or a wallet, by forecaster address or wallet: its numbers as on
@@ -76,14 +77,20 @@ export function ProfileView() {
             <Numbers f={f} />
             {anyDash([f]) ? <p className="mt-2 text-meta text-mute-text">{copy.board.dash}</p> : null}
             <DateDivider label={copy.follow.paper} />
-            {summary?.trades ? (
-              <>
-                <PaperCells s={summary} />
-                <p className="mt-2 text-meta text-mute-text">{copy.follow.how}</p>
-              </>
-            ) : (
-              <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
-            )}
+            <Factsheet
+              f={f}
+              rooms={q.data.rooms}
+              fallback={
+                summary?.trades ? (
+                  <>
+                    <PaperCells s={summary} />
+                    <p className="mt-2 text-meta text-mute-text">{copy.follow.how}</p>
+                  </>
+                ) : (
+                  <p className="text-small text-mute-text">{copy.follow.noTrades}</p>
+                )
+              }
+            />
             {q.data.posts.length ? (
               <>
                 <DateDivider label={`${f.posts} ${f.posts === 1 ? "call" : "calls"}`} />

@@ -393,6 +393,25 @@ export const copy = {
     zero: "$0",
     profile: "Profile",
   },
+  factsheet: {
+    chart: "Paper P&L of copying every call",
+    pnl: "Paper P&L",
+    ret: "Return",
+    drawdown: "Max drawdown",
+    record: "Won · lost",
+    beat: "Beat the price",
+    /** "64%", then "14 of 22 rooms" under it: scored rooms, main and control */
+    beatOf: (right: number, posted: number) => (posted ? `${Math.round((right / posted) * 100)}%` : "—"),
+    beatSub: (right: number, posted: number) => (posted ? `${right} of ${posted} rooms` : ""),
+    toLabel: "To a label",
+    labelled: "Judged",
+    ifLabel: "If you had put",
+    ifPer: "on each call",
+    /** "over 36 settled calls", after the amount */
+    ifOver: (n: number) => `over ${countOf(n, "settled call")}`,
+    ifNone: "Nothing settled yet.",
+    ifNote: "Paper, past calls only. It says nothing about the next call.",
+  },
   /** Every score names its scope: "Main +2 pts", "Control −4.5 pts" (KONSEP §3.2). */
   score: { main: "Main", control: "Control" },
   labels: {

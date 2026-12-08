@@ -15,7 +15,7 @@ const PAD = { top: 14, right: 168, bottom: 24, left: 52 };
 const LABEL_GAP = 16;
 
 /** The P&L at `ts`: the last point at or before it, $0 before the first. */
-export function valueAt(curve: CurvePoint[], ts: number): number {
+function valueAt(curve: CurvePoint[], ts: number): number {
   let v = 0;
   for (const p of curve) {
     if (p.ts > ts) break;
