@@ -17,10 +17,14 @@ export function tradeLinksFor(country: string | undefined): boolean {
   return !(geofence.noTradeLinks as readonly string[]).includes(country.toUpperCase());
 }
 
-/** World event page when the room mirrors a Kalshi event; World's category page otherwise (SP4). */
-export function worldUrl(r: Pick<RoomRow, "eventTicker" | "category">): string {
-  if (r.eventTicker) return `https://world.xyz/event/${r.eventTicker}`;
-  return `https://world.xyz/markets/${(r.category ?? "crypto").toLowerCase()}`;
+/**
+ * World's page for the room's kind of market: crypto for crypto rooms, sports for game rooms.
+ * World's event pages use World's own ids (`/event/WX…`), which are not on chain and differ from
+ * the Kalshi ticker we mirror, so a link to the event itself would 404.
+ */
+export function worldUrl(r: Pick<RoomRow, "category">): string {
+  const crypto = !r.category || r.category.toLowerCase() === "crypto";
+  return `https://world.xyz/markets/${crypto ? "crypto" : "sports"}`;
 }
 
 /** The chain says "open" until finalize; past close the room is waiting for its result. */

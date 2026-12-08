@@ -72,13 +72,14 @@ describe("tradeLinksFor", () => {
 });
 
 describe("worldUrl", () => {
-  it("links the event page when there is a ticker", () => {
-    expect(worldUrl(room)).toBe("https://world.xyz/event/KXNHLGAME-26DEC05DETBOS");
+  it("sends game rooms to World's sports page, whatever the league", () => {
+    expect(worldUrl(room)).toBe("https://world.xyz/markets/sports");
+    expect(worldUrl({ category: "NFL" })).toBe("https://world.xyz/markets/sports");
   });
 
-  it("falls back to the category page, crypto when none", () => {
-    expect(worldUrl({ eventTicker: null, category: "Crypto" })).toBe("https://world.xyz/markets/crypto");
-    expect(worldUrl({ eventTicker: null, category: null })).toBe("https://world.xyz/markets/crypto");
+  it("sends crypto rooms, and rooms with no category, to World's crypto page", () => {
+    expect(worldUrl({ category: "Crypto" })).toBe("https://world.xyz/markets/crypto");
+    expect(worldUrl({ category: null })).toBe("https://world.xyz/markets/crypto");
   });
 });
 

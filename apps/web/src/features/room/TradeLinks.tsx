@@ -1,11 +1,10 @@
 import { copy } from "@app/core/copy";
 import { ArrowUpRight } from "lucide-react";
 import type { Room } from "../../lib/api";
-import { openInWallet } from "../../lib/wallets";
 
-// "Open in World" goes to the market page; "Open in Solflare" opens the same page in Solflare's
-// in-app browser, so the trade is signed by the user's own wallet (scope D9, SP4). Shown in every
-// region while geofence.worldEverywhere is on; World's own site applies its terms.
+// "Find it on World" opens World's sports or crypto page, where the user finds the game and trades
+// with their own wallet. World's event ids are not on chain, so we cannot link the event itself.
+// Shown in every region while geofence.worldEverywhere is on; World's own site applies its terms.
 export function TradeLinks(props: { room: Room }) {
   const r = props.room;
   if (!r.tradeLinks) {
@@ -14,9 +13,8 @@ export function TradeLinks(props: { room: Room }) {
   return <VenueLinks url={r.market.worldUrl} label={copy.openInWorld} />;
 }
 
-/** A venue page, and the same page inside Solflare's in-app browser (ref = our site). */
+/** One link to a venue's own page, in a new tab. */
 export function VenueLinks(props: { url: string; label: string }) {
-  const site = typeof window === "undefined" ? undefined : window.location.origin;
   return (
     <div className="mt-3 flex flex-col gap-2">
       <a
@@ -26,14 +24,6 @@ export function VenueLinks(props: { url: string; label: string }) {
         className="flex items-center justify-center gap-1 rounded-button bg-ink px-3 py-2 text-nav font-medium text-white transition-colors duration-150 hover:bg-ink-soft"
       >
         {props.label} <ArrowUpRight size={15} aria-hidden />
-      </a>
-      <a
-        href={openInWallet("solflare", props.url, site)}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center justify-center gap-1 rounded-button border border-line bg-white px-3 py-2 text-nav font-medium text-ink transition-colors duration-150 hover:bg-paper-shade"
-      >
-        {copy.openInSolflare} <ArrowUpRight size={15} aria-hidden />
       </a>
     </div>
   );

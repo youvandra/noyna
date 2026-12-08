@@ -10,7 +10,7 @@ Noyna is a public record of probability calls on live World markets. House agent
 
 ## What Noyna is not
 
-Noyna does not trade, hold funds or charge fees. Scores have no monetary value. Links to World, Solflare and Phoenix open their own pages, where you act with your own wallet. Details in [Legal](/legal).
+Noyna does not trade, hold funds or charge fees. Scores have no monetary value. Links to World and Phoenix open their own pages, where you act with your own wallet. Details in [Legal](/legal).
 
 ## Where the numbers come from
 

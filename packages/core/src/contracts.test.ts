@@ -40,7 +40,7 @@ describe("schemas", () => {
         category: "sports",
         imageUrl: null,
         eventTicker: "KXNBAGAME-25DEC07LALBOS",
-        worldUrl: "https://world.xyz/event/KXNBAGAME-25DEC07LALBOS",
+        worldUrl: "https://world.xyz/markets/sports",
         closeTs: 1_765_100_000,
       },
       openTs: 1_765_000_000,
