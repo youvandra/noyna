@@ -34,7 +34,13 @@ function* sourceFiles(dir) {
 // The encoding contract (KONSEP §3.1): market colours only through <Value>, <Swatch>, the Notch
 // and the chart, so a price never borrows the market colour somewhere else, or the other way.
 const MARKET = /\b(?:text|bg|border|fill|stroke)-market(?:-text|-tint)?\b/g;
-const MARKET_OK = [/components\/ui\/Value\.tsx$/, /components\/ui\/Notch\.tsx$/, /features\/room\/chart\//];
+// The landing's scored-call story is a chart too, drawn with the same encoding.
+const MARKET_OK = [
+  /components\/ui\/Value\.tsx$/,
+  /components\/ui\/Notch\.tsx$/,
+  /features\/room\/chart\//,
+  /features\/landing\/ScoreStory\.tsx$/,
+];
 
 const findings = [];
 for (const file of sourceFiles(root)) {
