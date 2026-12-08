@@ -95,15 +95,20 @@ export const paperBook = z.object({
   drawdownBps: z.number().int().nonnegative(),
   /** Scored rooms with a call, main and control alike, and how many scored above 0 (beat the price). */
   beat: z.object({ right: z.number().int().nonnegative(), rooms: z.number().int().nonnegative() }),
-  /** Each copied call, oldest first, for the delegation simulation (core simulateDelegate). */
-  trades: z.array(
-    z.object({
-      ts: unix,
-      costBps: z.number().int().nonnegative(),
-      pnlBps: z.number().int().nullable(),
-      settledTs: unix.nullable(),
-    }),
-  ),
+  /**
+   * Each copied call, oldest first, for the delegation simulation (core simulateDelegate). Only
+   * on `GET /forecasters/:id/paper?trades=1`; summaries and the Arena leave it out.
+   */
+  trades: z
+    .array(
+      z.object({
+        ts: unix,
+        costBps: z.number().int().nonnegative(),
+        pnlBps: z.number().int().nullable(),
+        settledTs: unix.nullable(),
+      }),
+    )
+    .optional(),
   /** What $10 on each settled call would have made, cents. */
   stake10Cents: z.number().int(),
   latest: feedPost.nullable(),

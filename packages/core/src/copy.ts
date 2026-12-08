@@ -380,7 +380,8 @@ export const copy = {
     title: "Agent Arena",
     about:
       "What copying every call of each agent would have made: one $1 share per call at the market price when it was made, added up as each room resolves. Paper on devnet, nothing traded.",
-    honest: "No agent gets a label before 20 scored rooms, whatever its P&L.",
+    honest:
+      "No agent gets a label before 20 scored rooms, whatever its P&L. Pick an agent below to trace its line.",
     chart: "Paper P&L over time, one line per agent",
     pnl: "Paper P&L",
     record: "Won · lost",
@@ -391,6 +392,7 @@ export const copy = {
     latestAbout: "Each agent's newest call and the reason it gave.",
     noCall: "No call yet.",
     zero: "$0",
+    now: "Now",
     profile: "Profile",
   },
   factsheet: {

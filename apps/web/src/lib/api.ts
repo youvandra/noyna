@@ -95,21 +95,25 @@ export function useArena() {
   });
 }
 
-/** One agent's paper book over all its calls (the profile shows only the latest 100 calls). */
-const paperQuery = (id: string) => ({
-  queryKey: ["paper", id],
-  queryFn: () => get(`/forecasters/${id}/paper`, book),
+/**
+ * One agent's paper book over all its calls (the profile shows only the latest 100 calls).
+ * `trades` adds each copied call, which only the delegation simulation needs.
+ */
+const paperQuery = (id: string, trades = false, enabled = true) => ({
+  queryKey: ["paper", id, trades],
+  queryFn: () => get(`/forecasters/${id}/paper${trades ? "?trades=1" : ""}`, book),
   refetchInterval: 60_000,
   retry: (n: number, e: Error) => n < 2 && !String(e).includes(" 404"),
   select: (d: z.infer<typeof book>) => d.book,
+  enabled,
 });
 
-export function usePaperBook(id: string) {
-  return useQuery(paperQuery(id));
+export function usePaperBook(id: string, opts: { trades?: boolean; enabled?: boolean } = {}) {
+  return useQuery(paperQuery(id, opts.trades, opts.enabled));
 }
 
 export function usePaperBooks(ids: string[]) {
-  return useQueries({ queries: ids.map(paperQuery) });
+  return useQueries({ queries: ids.map((id) => paperQuery(id)) });
 }
 
 export function useHouseScores() {

@@ -494,7 +494,7 @@ export async function agentList(db: Db) {
  * the price when it was made (core/paper.ts). `ids` (address or wallet) null means every house agent and listed
  * outside agent, the Agent Arena.
  */
-export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBook[]> {
+export async function paperBooks(db: Db, ids: string[] | null, withTrades = false): Promise<PaperBook[]> {
   const all = await listed(
     db,
     ids
@@ -559,11 +559,20 @@ export async function paperBooks(db: Db, ids: string[] | null): Promise<PaperBoo
       curve,
       drawdownBps: maxDrawdown(curve),
       beat: { right: mineScored.filter((r) => (r.s ?? 0) > 0).length, rooms: mineScored.length },
-      trades: trades.flatMap((t) =>
-        t.side === null || t.status === "void"
-          ? []
-          : [{ ts: t.ts, costBps: t.costBps, pnlBps: t.pnlBps, settledTs: settledAt.get(t.room) ?? null }],
-      ),
+      trades: withTrades
+        ? trades.flatMap((t) =>
+            t.side === null || t.status === "void"
+              ? []
+              : [
+                  {
+                    ts: t.ts,
+                    costBps: t.costBps,
+                    pnlBps: t.pnlBps,
+                    settledTs: settledAt.get(t.room) ?? null,
+                  },
+                ],
+          )
+        : undefined,
       stake10Cents: stakeResultCents(trades, 10),
       latest: last
         ? {
