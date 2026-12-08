@@ -79,7 +79,6 @@ export function ProfileView() {
             <DateDivider label={copy.follow.paper} />
             <Factsheet
               f={f}
-              rooms={q.data.rooms}
               fallback={
                 summary?.trades ? (
                   <>

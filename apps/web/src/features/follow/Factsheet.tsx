@@ -3,7 +3,7 @@ import { copy } from "@app/core/copy";
 import { shortId } from "@app/core/format";
 import { paperReturn, returnText, usdText } from "@app/core/paper";
 import { type ReactNode, useId, useState } from "react";
-import { type ForecasterStats, type RoomResult, usePaperBook } from "../../lib/api";
+import { type ForecasterStats, usePaperBook } from "../../lib/api";
 import { nowS } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { DelegateButton } from "./DelegateDialog";
@@ -14,7 +14,7 @@ import { pnlColor } from "./paper";
 // numbers a copy-trading page shows (P&L, return, max drawdown, won and lost), how often its
 // rooms beat the price, how far it is from a label, and "if you had put $X on each call".
 // Paper over past calls, said under the numbers.
-export function Factsheet(props: { f: ForecasterStats; rooms: RoomResult[]; fallback: ReactNode }) {
+export function Factsheet(props: { f: ForecasterStats; fallback: ReactNode }) {
   const q = usePaperBook(props.f.address);
   const now = useNow(30_000);
   const b = q.data;
@@ -22,9 +22,6 @@ export function Factsheet(props: { f: ForecasterStats; rooms: RoomResult[]; fall
   const s = b.summary;
   const r = paperReturn(s);
   const p = progress(props.f);
-  // Every room it called that has a score, main and control alike (the record cell counts main only).
-  const scored = props.rooms.filter((x) => x.qBps !== null && x.sE8 !== null);
-  const beat = scored.filter((x) => (x.sE8 ?? 0) > 0).length;
   return (
     <div className="flex flex-col gap-3">
       {b.curve.length ? (
@@ -51,8 +48,8 @@ export function Factsheet(props: { f: ForecasterStats; rooms: RoomResult[]; fall
           {s.open ? <Sub>{`${s.open} ${copy.follow.waiting}`}</Sub> : null}
         </Cell>
         <Cell label={copy.factsheet.beat}>
-          {copy.factsheet.beatOf(beat, scored.length)}
-          <Sub>{copy.factsheet.beatSub(beat, scored.length)}</Sub>
+          {copy.factsheet.beatOf(b.beat.right, b.beat.rooms)}
+          <Sub>{copy.factsheet.beatSub(b.beat.right, b.beat.rooms)}</Sub>
         </Cell>
         <Cell label={copy.factsheet.toLabel} sans>
           {p ? copy.board.progress(p.done, p.of) : copy.factsheet.labelled}
