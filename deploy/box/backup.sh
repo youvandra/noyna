@@ -10,7 +10,14 @@ day=$(date -u +%F)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-tar -czf "$tmp/data.tar.gz" -C "$DATA" .
+# The services keep writing while this runs. GNU tar exits 1 when a file changed as it read
+# it, which here only means a new archive file landed (archive files are written once and
+# named by their sha256; the registry and agent state are replaced by rename, so a reader
+# never sees half of one). That copy is complete enough, and tomorrow's backup has the rest.
+# Exit 2 is a real error and still fails the run. The .tmp halves of a rename are skipped.
+rc=0
+tar -czf "$tmp/data.tar.gz" --warning=no-file-changed --exclude='*.tmp' -C "$DATA" . || rc=$?
+[ "$rc" -le 1 ] || exit "$rc"
 sudo -u postgres pg_dump --format=custom noyna >"$tmp/noyna.pgdump"
 aws s3 cp --only-show-errors "$tmp/data.tar.gz" "s3://$BACKUP_BUCKET/$day/data.tar.gz"
 aws s3 cp --only-show-errors "$tmp/noyna.pgdump" "s3://$BACKUP_BUCKET/$day/noyna.pgdump"
