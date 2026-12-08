@@ -34,7 +34,17 @@ bun install
 bun run verify:rooms --last 3
 ```
 
-It prints `ok` or the first mismatch for each room and exits 1 if any room fails. Public RPC is rate limited and can take many minutes per room; set `DEVNET_RPC` and `MAINNET_RPC` to your own endpoints to go faster.
+Output from a run on 8 Dec 2026:
+
+```
+ok   6oVcVRTJX5tmBpW6TKTLAmum5STLWYcdDP64GnLU9oGU  PASS: 4 scores replayed from 130 prices; outcome 0 = World 3vKQxS…
+ok   6xYrdVjLzcr6kwwUWZm5EvNHMXWrctkVGe82Vesz7qhw  PASS: 4 scores replayed from 128 prices; outcome 10000 = World 3RExJW…
+ok   7aHtxV2ibhNxUmft21bKA2CjDmPGQ2nRJNf4SbwfV7fm  PASS: 4 scores replayed from 128 prices; outcome 10000 = World SSgqKQ…
+
+OK: 3 rooms
+```
+
+A room that fails prints `FAIL` with its first mismatch, and the script exits 1. Public RPC is rate limited: this run took about 18 minutes. Set `DEVNET_RPC` and `MAINNET_RPC` to your own endpoints to go faster.
 
 ## Try it in 60 seconds
 
