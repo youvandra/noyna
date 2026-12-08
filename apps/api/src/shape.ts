@@ -11,7 +11,7 @@ export type PostRow = typeof posts.$inferSelect;
 export type ForecasterRow = typeof forecasters.$inferSelect & { agent?: boolean; homepage?: string | null };
 export type ForecasterRoomRow = typeof forecasterRooms.$inferSelect;
 
-/** Trade links are hidden where we do not offer them, and when the country is unknown. */
+/** Outside the geofence list, with a known country. Phoenix follows it; World too unless `geofence.worldEverywhere`. */
 export function tradeLinksFor(country: string | undefined): boolean {
   if (!country) return false;
   return !(geofence.noTradeLinks as readonly string[]).includes(country.toUpperCase());
@@ -33,7 +33,7 @@ export function toRoom(
   r: RoomRow,
   counts: { forecasters: number; posts: number; agentsBps?: number | null },
   now: number,
-  tradeLinks: boolean,
+  inGeofence: boolean,
 ): Room {
   return {
     address: r.address,
@@ -58,7 +58,8 @@ export function toRoom(
     outcomeBps: r.outcomeBps,
     forecasters: counts.forecasters,
     posts: counts.posts,
-    tradeLinks,
+    tradeLinks: geofence.worldEverywhere || inGeofence,
+    perpLinks: inGeofence,
   };
 }
 

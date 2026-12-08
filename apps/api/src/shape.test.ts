@@ -101,6 +101,13 @@ describe("toRoom", () => {
     expect(r.marketPriceBps).toBe(5200);
     expect(r.forecasters).toBe(2);
     expect(r.tradeLinks).toBe(true);
+    expect(r.perpLinks).toBe(true);
+  });
+
+  it("shows World links outside the geofence and keeps Phoenix inside it", () => {
+    const r = toRoom(room, { forecasters: 0, posts: 0 }, 1_000, tradeLinksFor("ID"));
+    expect(r.tradeLinks).toBe(true);
+    expect(r.perpLinks).toBe(false);
   });
 });
 

@@ -4,8 +4,8 @@ import type { Room } from "../../lib/api";
 import { openInWallet } from "../../lib/wallets";
 
 // "Open in World" goes to the market page; "Open in Solflare" opens the same page in Solflare's
-// in-app browser, so the trade is signed by the user's own wallet (scope D9, SP4). The API hides
-// both for US, CA, GB, ID and sanctioned regions, and when it cannot tell the country.
+// in-app browser, so the trade is signed by the user's own wallet (scope D9, SP4). Shown in every
+// region while geofence.worldEverywhere is on; World's own site applies its terms.
 export function TradeLinks(props: { room: Room }) {
   const r = props.room;
   if (!r.tradeLinks) {

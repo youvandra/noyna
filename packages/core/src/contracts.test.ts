@@ -52,6 +52,7 @@ describe("schemas", () => {
       forecasters: 4,
       posts: 9,
       tradeLinks: true,
+      perpLinks: true,
     };
     expect(room.parse(sample).marketPriceBps).toBe(5_400);
     expect(room.safeParse({ ...sample, marketPriceBps: 10_001 }).success).toBe(false);

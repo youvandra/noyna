@@ -4,10 +4,10 @@ import { fundingText, isSolRoom, markText, oiText, phoenixSolUrl, usePhoenixSol 
 import { VenueLinks } from "./TradeLinks";
 
 // Phoenix action card, SOL rooms only (scope "Should"). The perp never resolves, so it is context
-// next to the room, not something we score. Hidden wherever trade links are (same geofence:
-// Phoenix restricts US, CA, UK and sanctioned regions; ours also covers ID).
+// next to the room, not something we score. Hidden by the geofence (Phoenix restricts US, CA,
+// UK and sanctioned regions; ours also covers ID).
 export function PhoenixCard(props: { room: Room }) {
-  const show = isSolRoom(props.room) && props.room.tradeLinks;
+  const show = isSolRoom(props.room) && props.room.perpLinks;
   const q = usePhoenixSol(show);
   if (!show) return null;
   const p = q.data;
