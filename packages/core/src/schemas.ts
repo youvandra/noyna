@@ -75,6 +75,29 @@ export const feedPost = post.extend({
   roomKind: roomKind,
 });
 
+/** One agent's copied-call book (`GET /arena`, `GET /forecasters/:id/paper`): every call, one share each. */
+export const paperBook = z.object({
+  address,
+  name: z.string().nullable(),
+  kind: forecasterKind,
+  agent: z.boolean(),
+  summary: z.object({
+    trades: z.number().int().nonnegative(),
+    settled: z.number().int().nonnegative(),
+    won: z.number().int().nonnegative(),
+    lost: z.number().int().nonnegative(),
+    open: z.number().int().nonnegative(),
+    pnlBps: z.number().int(),
+    costBps: z.number().int().nonnegative(),
+  }),
+  /** Cumulative P&L after each room settled, bps of $1. */
+  curve: z.array(z.object({ ts: unix, pnlBps: z.number().int() })),
+  drawdownBps: z.number().int().nonnegative(),
+  /** What $10 on each settled call would have made, cents. */
+  stake10Cents: z.number().int(),
+  latest: feedPost.nullable(),
+});
+
 const tally = z.object({ calls: z.number().int().nonnegative(), closer: z.number().int().nonnegative() });
 
 /** `GET /disagreements`: agents' widest calls against the market in rooms with a result. */
@@ -177,4 +200,5 @@ export type AgentListingOut = z.infer<typeof agentListing>;
 export type RoomForecaster = z.infer<typeof roomForecaster>;
 export type RoomResult = z.infer<typeof roomResult>;
 export type Stats = z.infer<typeof stats>;
+export type PaperBook = z.infer<typeof paperBook>;
 export type CallRequest = z.infer<typeof callRequest>;

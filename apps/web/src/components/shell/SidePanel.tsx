@@ -5,7 +5,7 @@ import { ArrowUpRight, Hash, PanelLeftClose, PanelLeftOpen, Star } from "lucide-
 import { type ReactNode, useMemo } from "react";
 import { Link, NavLink } from "react-router";
 import { paperRows } from "../../features/follow/AgentLine";
-import { pnlColor } from "../../features/follow/paper";
+import { pnlColor, useBookSummary } from "../../features/follow/paper";
 import { useAgentProfiles, useFollowed } from "../../features/follow/useFollowed";
 import { type Profile, type Room, useOpenRooms } from "../../lib/api";
 import { useIsFollowing } from "../../lib/following";
@@ -206,7 +206,10 @@ function AgentRow(props: {
   onNavigate?: () => void;
 }) {
   const d = props.profile;
-  const s = useMemo(() => (d ? paperSummary(paperRows(d).map((r) => r.trade)) : null), [d]);
+  const s = useBookSummary(
+    props.address,
+    useMemo(() => (d ? paperSummary(paperRows(d).map((r) => r.trade)) : null), [d]),
+  );
   const following = useIsFollowing(props.address);
   const house = d ? d.forecaster.kind === "house" : true;
   const name = d?.forecaster.name ?? props.name ?? shortId(d?.forecaster.authority ?? props.address);

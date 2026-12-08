@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   centsText,
+  maxDrawdown,
   type PaperRoom,
+  paperCurve,
   paperReturn,
   paperSummary,
   paperTrade,
   paperTrades,
   returnText,
+  stakeResultCents,
   usdText,
 } from "./paper";
 
@@ -83,5 +86,49 @@ describe("centsText", () => {
     expect(centsText(-40)).toBe("−0.4¢");
     expect(centsText(0)).toBe("0¢");
     expect(centsText(-749)).toBe("−7¢");
+  });
+});
+
+describe("paper curve", () => {
+  const trades = paperTrades(
+    [call(6000, 4000, "a"), call(2000, 3000, "a"), call(6000, 4000, "b"), call(6000, 4000, "c")],
+    new Map<string, PaperRoom>([
+      ["a", yes],
+      ["b", no],
+      ["c", { status: "open", outcomeBps: null }],
+    ]),
+  );
+
+  it("adds every share settled in a room at that room's resolve time", () => {
+    const curve = paperCurve(
+      trades,
+      new Map([
+        ["a", 20],
+        ["b", 10],
+      ]),
+    );
+    // b: −4000 at 10; a: +6000 − 7000 = −1000 at 20
+    expect(curve).toEqual([
+      { ts: 10, pnlBps: -4000 },
+      { ts: 20, pnlBps: -5000 },
+    ]);
+    expect(curve.at(-1)?.pnlBps).toBe(paperSummary(trades).pnlBps);
+  });
+
+  it("measures the largest fall from a running peak, the start included", () => {
+    expect(maxDrawdown([])).toBe(0);
+    expect(
+      maxDrawdown([
+        { ts: 1, pnlBps: 3000 },
+        { ts: 2, pnlBps: -1000 },
+        { ts: 3, pnlBps: 5000 },
+      ]),
+    ).toBe(4000);
+    expect(maxDrawdown([{ ts: 1, pnlBps: -2000 }])).toBe(2000);
+  });
+
+  it("scales each settled call to a dollar stake", () => {
+    // YES at 40¢ won 60¢ → $10 buys 25 shares → +$15; NO at 70¢ lost 70¢ → −$10; YES at 40¢ lost → −$10
+    expect(stakeResultCents(trades, 10)).toBe(1500 - 1000 - 1000);
   });
 });

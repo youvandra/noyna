@@ -9,6 +9,7 @@ import { DateDivider } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
 import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
+import { usePaperBooks } from "../../lib/api";
 import { clock, nowS } from "../../lib/time";
 import { AgentLine, paperRows, type Row } from "./AgentLine";
 import { PaperCells, TradeText } from "./paper";
@@ -23,7 +24,11 @@ export function FollowingView() {
   const loaded = all.flatMap(({ followed, q }) =>
     q.data ? [{ followed, p: q.data, rows: paperRows(q.data) }] : [],
   );
-  const total: PaperSummary = paperSummary(loaded.flatMap((a) => a.rows.map((r) => r.trade)));
+  const books = usePaperBooks(all.map(({ followed }) => followed.address));
+  // Every call when each agent's book has answered; until then the calls on screen.
+  const total: PaperSummary = books.every((b) => b.data)
+    ? sumSummaries(books.flatMap((b) => (b.data ? [b.data.summary] : [])))
+    : paperSummary(loaded.flatMap((a) => a.rows.map((r) => r.trade)));
   const feed = loaded
     .flatMap((a) => a.rows)
     .sort((x, y) => y.post.ts - x.post.ts || y.post.index - x.post.index)
@@ -124,4 +129,10 @@ function FeedLine({ r }: { r: Row }) {
       </span>
     </div>
   );
+}
+
+function sumSummaries(list: PaperSummary[]): PaperSummary {
+  const t: PaperSummary = { trades: 0, settled: 0, won: 0, lost: 0, open: 0, pnlBps: 0, costBps: 0 };
+  for (const s of list) for (const k of Object.keys(t) as (keyof PaperSummary)[]) t[k] += s[k];
+  return t;
 }

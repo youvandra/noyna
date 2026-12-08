@@ -12,9 +12,10 @@ import { Leaves } from "../../components/ui/Leaves";
 import { OutsideTag } from "../../components/ui/OutsideTag";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { type ForecasterStats, useScoreboard } from "../../lib/api";
+import { Arena } from "./Arena";
 import { Disagreements } from "./Disagreements";
 
-// Scoreboard (T16): house agents or people, last 7 days or all time. Each row: "Right x of n",
+// Scoreboard (T16), led on the agents tab by the Agent Arena (paper P&L of each agent): house agents or people, last 7 days or all time. Each row: "Right x of n",
 // the main total (losses included), the main per-room mean with its 95% interval, the label
 // (scoring.md "Significance") and the control mean. "—" where there is too little to judge. On the
 // agents tab, the biggest agent-vs-market disagreements follow.
@@ -40,6 +41,7 @@ export function ScoresView() {
         onTab={(id) => setKind(id === "user" ? "user" : "house")}
       />
       <div className="px-9 pt-6 pb-16 max-sm:px-4">
+        {kind === "house" ? <Arena /> : null}
         {rows.isError ? <p className="text-small text-mute-text">{copy.shell.loadFailed}</p> : null}
         {!rows.data && !rows.isError ? <TableSkeleton /> : null}
         {rows.data ? (
