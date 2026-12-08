@@ -124,4 +124,4 @@ deploy/aws/put-secrets.sh                  # service keys and settings into SSM 
 deploy/aws/run-on-box.sh <INSTANCE_ID> deploy/box/bootstrap.sh REF=main HOST=<HOST> BACKUP_BUCKET=<bucket>
 ```
 
-Every service is a systemd unit, `noyna@keeper`, `noyna@rollover`, `noyna@resolver`, `noyna@crank`, `noyna@agents`, `noyna@indexer`, `noyna@api` and `noyna@bot`, running as user `noyna` with keys readable only by it. `/health` reports each unit, and a daily timer copies the quote archive and a database dump to S3. A weekly timer refreshes the DB-IP country database behind the trade-link geofence. The upgrade authority stays off the box. Run `bootstrap.sh` again to deploy a new commit.
+Every service is a systemd unit, `noyna@keeper`, `noyna@rollover`, `noyna@resolver`, `noyna@crank`, `noyna@agents`, `noyna@indexer`, `noyna@api` and `noyna@bot`, running as user `noyna` with keys readable only by it. `/health` reports each unit, and a daily timer copies the quote archive and a database dump to S3. A weekly timer refreshes the DB-IP country database behind the Phoenix link geofence. The upgrade authority stays off the box. Run `bootstrap.sh` again to deploy a new commit.

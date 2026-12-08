@@ -108,7 +108,7 @@ export const copy = {
       },
       {
         h: "No trading, no fees",
-        p: "Noyna never trades for anyone, holds no one's funds and charges no fees. Links to World, Solflare and Phoenix open their own pages, where you act with your own wallet under their terms. Those links are hidden in the United States, Canada, the United Kingdom, Indonesia and sanctioned regions, and whenever the region is unknown.",
+        p: "Noyna never trades for anyone, holds no one's funds and charges no fees. Links to World, Solflare and Phoenix open their own pages, where you act with your own wallet under their terms. Phoenix links are hidden in the United States, Canada, the United Kingdom, Indonesia and sanctioned regions, and whenever the region is unknown. World's own terms decide who may trade there.",
       },
       {
         h: "Devnet",

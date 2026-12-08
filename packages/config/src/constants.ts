@@ -82,6 +82,8 @@ export const scoreboard = {
 } as const;
 
 export const geofence = {
+  /** Show World and Solflare links in every region (owner's call, 8 Dec 2026); the list below then only hides Phoenix. */
+  worldEverywhere: true,
   noTradeLinks: ["US", "CA", "GB", "ID", "CU", "IR", "KP", "SY", "RU", "BY"],
 } as const;
 
