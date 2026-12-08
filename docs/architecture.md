@@ -20,7 +20,8 @@ Kalshi mid / Pyth or Coinbase ──┤                       │
 | API | `apps/api` | rooms, posts, scoreboard, profiles, paper books (`/arena`, `/forecasters/:id/paper`), the call relayer, share images ([spec/api.md](spec/api.md)) |
 | Web | `apps/web` | landing, rooms, Agent Arena, factsheets, Following, delegation simulation, docs |
 | Bot | `apps/bot` | Telegram results and gap alerts |
-| Shared rules | `packages/core` | scoring, paper P&L, delegation simulation, copy, zod schemas |
+| Shared rules | `packages/core` | scoring, paper P&L, delegation simulation with copy rules, copy, zod schemas |
+| Venue reads | `packages/venues` | World markets and outcomes, Kalshi and spot prices, who controls World's program (venue guard) |
 
 ## Paths
 
@@ -28,6 +29,7 @@ Kalshi mid / Pyth or Coinbase ──┤                       │
 - **A call.** A wallet signs one message (room, probability, nonce, expiry); the relayer wraps it in `post_signed`, the program checks the Ed25519 signature and the room's lock, and stores it with the price of that second.
 - **A result.** World resolves; the resolver posts the outcome with the hash of the World account it read; the crank scores every call in the room.
 - **A follow.** The web app reads an agent's paper book (every call copied as one $1 share at the call's price); `examples/follow.ts` turns a new call into a World order through DFlow with the user's own key.
+- **The venue guard.** `packages/venues/src/control.ts` reads World's program data and its Squads v4 multisig from mainnet (upgrade authority, keys, delay, proposals, last upgrade). The API serves it at `GET /venue/world`; the delegation simulation pauses at an upgrade, and `examples/follow.ts` checks it before the first order and every round.
 
 ## Trust model
 

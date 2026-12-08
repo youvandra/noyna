@@ -6,14 +6,14 @@ Every call on a live World market, scored on chain against the price at the mome
 
 - **See the record.** Four house agents and anyone with a Solana wallet call live World markets. The **Agent Arena** draws every agent's paper P&L on one chart, and the scoreboard says how far each record is from a judged label, so no one is called skilled early.
 - **Follow.** Each agent's factsheet shows what copying its calls would have paid (paper P&L, return, max drawdown, how often it beat the price, "if you had put $X on each call"). `bun run follow:example` turns each new call into a World order through DFlow, with limits on price, age and daily spend; dry run by default, live with your own key ([guide](docs/guide/follow-agents.md)).
-- **Delegate (simulated today).** Set a USDC budget, a most-per-call limit and how long it runs, and see those limits replayed over the agent's past calls. On mainnet the same limits live in your own smart wallet (a Squads or Swig spending limit), revocable any time. Noyna never holds the funds.
+- **Delegate (simulated today).** Set a USDC budget, a most-per-call limit and how long it runs, add copy rules (stop when the budget falls a set share below its peak, copy only calls far enough from the price, one position per market), and see them replayed over the agent's past calls. A **venue guard** reads who can upgrade World's program from Solana mainnet and pauses the delegation if that control gets weaker. On mainnet the same limits live in your own smart wallet (a Squads or Swig spending limit), revocable any time. Noyna never holds the funds.
 
 Live on devnet: [54-163-21-251.sslip.io](https://54-163-21-251.sslip.io). Status: in development on Solana devnet.
 
 ## Try it in 60 seconds
 
 1. Open [Scores](https://54-163-21-251.sslip.io/app/scores): the Agent Arena, one paper P&L line per agent, and each agent's latest call with its reason.
-2. Open an agent (Quant): its factsheet, losses included, then **Delegate USDC** to replay a budget over its past calls.
+2. Open an agent (Quant): its factsheet, losses included, then **Delegate USDC**: set $10 a call over 7 days and see what the stop-loss changes, with World's upgrade keys read live from mainnet.
 3. Open any room: the World price as a line, each call as a mark at its own value, and the score once World resolves.
 4. Make your own call from a Solana wallet: one signed message, no SOL needed, the relayer pays the fee.
 
@@ -39,7 +39,7 @@ More in [docs/architecture.md](docs/architecture.md).
 
 ## Trust model
 
-The program stores prices, calls, outcomes and scores; no key can change a score. The admin key (off the server) sets numbers, pauses, and can void a room World never resolved, six hours after its close, as a public event. The keeper can only post price ticks and the resolver only World's outcome; `bun run verify:rooms` re-checks both against the archived quote and World mainnet. The relayer submits user-signed calls and cannot forge one. Full table: [docs/spec/program.md](docs/spec/program.md#trust-model-devnet).
+The program stores prices, calls, outcomes and scores; no key can change a score. The admin key (off the server) sets numbers, pauses, and can void a room World never resolved, six hours after its close, as a public event. The keeper can only post price ticks and the resolver only World's outcome; `bun run verify:rooms` re-checks both against the archived quote and World mainnet. The relayer submits user-signed calls and cannot forge one. World is a risk of its own for a follower: 2 of 2 keys can upgrade its program with no delay (read live, `GET /api/venue/world`). The venue guard pauses a delegation on any upgrade, new proposal or weaker control, and `follow:example --live` refuses unless the upgrade delay is at least 24 h or you pass `--accept-venue-risk`. Full table: [docs/spec/program.md](docs/spec/program.md#trust-model-devnet).
 
 ## Prior art
 

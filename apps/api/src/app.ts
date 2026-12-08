@@ -41,6 +41,8 @@ export type AppDeps = {
   siteUrl?: string;
   /** The built app's index.html, or null when there is no build on this host. */
   indexHtml?: () => string | null;
+  /** Who controls World's program on mainnet, cached by the caller; null when it cannot be read. */
+  worldControl?: () => Promise<schemas.VenueControlRead | null>;
 };
 
 const roomsQuery = z.object({
@@ -68,6 +70,7 @@ export function createApp({
   countryOf = () => undefined,
   siteUrl = "http://localhost:5173",
   indexHtml = () => null,
+  worldControl = async () => null,
 }: AppDeps) {
   const app = new Hono().basePath("/api");
   const ctx = (country: string | undefined): q.Ctx => ({
@@ -324,6 +327,13 @@ export function createApp({
     c.header("Cache-Control", "public, max-age=30");
     const books = await q.paperBooks(db, null);
     return c.json({ agents: z.array(schemas.paperBook).parse(books) });
+  });
+
+  app.get("/venue/world", async (c) => {
+    const v = await worldControl().catch(() => null);
+    if (!v) return c.json({ error: "World could not be read from mainnet just now." }, 503);
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json({ venue: schemas.venueControl.parse(v) });
   });
 
   app.get("/scoreboard", async (c) => {

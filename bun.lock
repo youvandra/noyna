@@ -27,6 +27,7 @@
         "@app/core": "*",
         "@app/db": "*",
         "@app/sdk": "*",
+        "@app/venues": "*",
         "@coral-xyz/anchor": "0.31.1",
         "@fontsource-variable/host-grotesk": "5.3.0",
         "@fontsource/fragment-mono": "5.3.0",

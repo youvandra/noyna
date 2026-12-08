@@ -113,6 +113,9 @@ export const ops = {
 // Read-only data sources (docs/spec/program.md, D5 and D6). Mainnet data is read off chain.
 export const venues = {
   worldProgram: "prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM",
+  // The Squads v4 multisig whose vault 0 holds World's upgrade authority (read on mainnet 8 Dec
+  // 2026: 2 of 2, no time lock). The venue guard checks the authority is still this vault.
+  worldMultisig: "EX8Yout2u5avwqiUXzPFBZuj5vUp7WvSZ2SKFfz5MPog",
   worldMarketBytes: 320,
   worldMarketDiscriminator: "dbbed53700e3c69a",
   // World emits its resolve event through Anchor emit_cpi: an inner instruction to itself whose

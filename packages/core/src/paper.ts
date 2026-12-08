@@ -160,8 +160,18 @@ export function stakeResultCents(trades: PaperTrade[], dollarsPerCall: number): 
   return Math.round(cents);
 }
 
-/** One copied call for the delegation simulation: when it was made and when its room settled. */
-export type SimTrade = { ts: number; costBps: number; pnlBps: number | null; settledTs: number | null };
+/**
+ * One copied call for the delegation simulation: when it was made, when its room settled, the
+ * room, and how far the call sat from the price (|q − m|, bps of $1).
+ */
+export type SimTrade = {
+  ts: number;
+  costBps: number;
+  pnlBps: number | null;
+  settledTs: number | null;
+  room?: string;
+  gapBps?: number;
+};
 
 export type DelegateLimits = {
   /** Budget the agent may use in total, cents. */
@@ -171,6 +181,14 @@ export type DelegateLimits = {
   /** The window the delegation runs over, unix s; calls outside it are not copied. */
   fromTs: number;
   toTs: number;
+  /** Stop copying once the budget is this many percent below its peak; 0 or unset is off. */
+  stopLossPct?: number;
+  /** Copy only calls at least this far from the price, bps of $1; 0 or unset copies all. */
+  minGapBps?: number;
+  /** Copy only the first call in each room. */
+  onePerRoom?: boolean;
+  /** The venue guard: the venue's program changed at this time, so copying pauses from then. */
+  pauseTs?: number | null;
 };
 
 export type DelegateResult = {
@@ -178,6 +196,14 @@ export type DelegateResult = {
   placed: number;
   /** Calls inside the window skipped because the budget was in use. */
   skipped: number;
+  /** Calls left out by a rule: too close to the price, or a second call in a room. */
+  filtered: number;
+  /** Calls not copied because the stop-loss had fired. */
+  halted: number;
+  /** When copying stopped, unix s; null if it never did. */
+  stoppedTs: number | null;
+  /** What stopped it: the stop-loss, or the venue guard. */
+  stoppedBy: "loss" | "venue" | null;
   /** Everything put on calls, cents. */
   stakedCents: number;
   /** Profit and loss of the settled copies, cents. */
@@ -192,23 +218,58 @@ export type DelegateResult = {
  * Delegated follow, simulated over past calls: the agent spends from one budget, at most
  * `perCallCents` a call, inside the window. A stake buys stake / cost shares; when the room
  * settles the payout (shares × $1 if right) goes back to the budget and can be used again. A
- * call that finds less than 1¢ free is skipped. Nothing is signed or stored.
+ * call that finds less than 1¢ free is skipped. Rules a follower can add: a stop-loss from the
+ * budget's peak (stakes out count at cost), a minimum distance from the price, one position per
+ * room, and the venue guard's pause. Nothing is signed or stored.
  */
 export function simulateDelegate(trades: SimTrade[], l: DelegateLimits): DelegateResult {
-  type Ev = { ts: number; kind: "settle" | "call"; t: SimTrade; stake?: number };
-  const r: DelegateResult = { placed: 0, skipped: 0, stakedCents: 0, pnlCents: 0, openCents: 0, endCents: 0 };
+  type Settle = { ts: number; t: SimTrade; stake: number };
+  const r: DelegateResult = {
+    placed: 0,
+    skipped: 0,
+    filtered: 0,
+    halted: 0,
+    stoppedTs: null,
+    stoppedBy: null,
+    stakedCents: 0,
+    pnlCents: 0,
+    openCents: 0,
+    endCents: 0,
+  };
   const calls = trades
     .filter((t) => t.costBps > 0 && t.ts >= l.fromTs && t.ts <= l.toTs)
-    .map((t): Ev => ({ ts: t.ts, kind: "call", t }));
-  // Settlements before calls at the same second, so freed budget is usable.
-  const queue: Ev[] = [...calls].sort((a, b) => a.ts - b.ts);
-  const settles: Ev[] = [];
+    .sort((a, b) => a.ts - b.ts);
+  const settles: Settle[] = [];
+  const rooms = new Set<string>();
+  const stopPct = Math.min(100, Math.max(0, l.stopLossPct ?? 0));
   let cash = l.totalCents;
-  for (const ev of queue) {
+  let out = 0; // stakes placed and not yet paid back, at cost
+  let peak = l.totalCents;
+  const payBack = (s: Settle) => {
+    out -= s.stake;
+    cash += settle(s, r);
+    const worth = cash + out + r.openCents;
+    peak = Math.max(peak, worth);
+    if (stopPct && r.stoppedTs === null && worth <= peak * (1 - stopPct / 100)) {
+      r.stoppedTs = s.ts;
+      r.stoppedBy = "loss";
+    }
+  };
+  for (const t of calls) {
+    // Settlements before calls at the same second, so freed budget is usable.
     settles.sort((a, b) => a.ts - b.ts);
-    while (settles.length && (settles[0] as Ev).ts <= ev.ts) {
-      const s = settles.shift() as Ev;
-      cash += settle(s, r);
+    while (settles.length && (settles[0] as Settle).ts <= t.ts) payBack(settles.shift() as Settle);
+    if (r.stoppedTs === null && l.pauseTs != null && t.ts >= l.pauseTs) {
+      r.stoppedTs = l.pauseTs;
+      r.stoppedBy = "venue";
+    }
+    if (r.stoppedTs !== null) {
+      r.halted++;
+      continue;
+    }
+    if ((l.minGapBps && (t.gapBps ?? 0) < l.minGapBps) || (l.onePerRoom && t.room && rooms.has(t.room))) {
+      r.filtered++;
+      continue;
     }
     const stake = Math.min(l.perCallCents, cash);
     if (stake < 1) {
@@ -216,12 +277,17 @@ export function simulateDelegate(trades: SimTrade[], l: DelegateLimits): Delegat
       continue;
     }
     cash -= stake;
+    if (t.room) rooms.add(t.room);
     r.placed++;
     r.stakedCents += stake;
-    if (ev.t.pnlBps === null || ev.t.settledTs === null) r.openCents += stake;
-    else settles.push({ ts: Math.max(ev.t.settledTs, ev.ts), kind: "settle", t: ev.t, stake });
+    if (t.pnlBps === null || t.settledTs === null) r.openCents += stake;
+    else {
+      out += stake;
+      settles.push({ ts: Math.max(t.settledTs, t.ts), t, stake });
+    }
   }
-  for (const s of settles) cash += settle(s, r);
+  settles.sort((a, b) => a.ts - b.ts);
+  for (const s of settles) payBack(s);
   r.endCents = Math.round(cash + r.openCents);
   r.pnlCents = Math.round(r.pnlCents);
   r.stakedCents = Math.round(r.stakedCents);
@@ -230,8 +296,8 @@ export function simulateDelegate(trades: SimTrade[], l: DelegateLimits): Delegat
 }
 
 /** A settled copy: its profit goes on the result; returns the payout back to the budget. */
-function settle(s: { t: SimTrade; stake?: number }, r: DelegateResult): number {
-  const stake = s.stake ?? 0;
+function settle(s: { t: SimTrade; stake: number }, r: DelegateResult): number {
+  const stake = s.stake;
   const pnl = (stake * (s.t.pnlBps ?? 0)) / s.t.costBps;
   r.pnlCents += pnl;
   return stake + pnl;

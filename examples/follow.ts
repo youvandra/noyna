@@ -8,10 +8,17 @@
 // Every guard is in @app/core/follow (planCopy): fresh calls only, a minimum gap, a price limit
 // under the call, $1 per trade, $10 per day, one trade per agent per room, and nothing when the
 // Noyna API says World trading is not offered where you are. Read it before you run --live.
+//
+// Venue guard: before the first order and every round it reads who can upgrade World's program
+// on mainnet. --live refuses when fewer than VENUE_MIN_KEYS (2) must sign an upgrade or the
+// upgrade delay is under VENUE_MIN_DELAY_H (24) hours, unless you pass --accept-venue-risk. Once
+// running it stops copying the moment that control gets weaker than it was at start: an upgrade,
+// a new proposal, a new authority, fewer keys or a shorter delay. If mainnet cannot be read, a
+// live round places nothing.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dayOf, FOLLOW_DEFAULTS, type FollowRoom, planCopy } from "@app/core/follow";
-import { readWorldMarket } from "@app/venues";
+import { readWorldControl, readWorldMarket, type VenueControl, venueWeaker } from "@app/venues";
 import { Connection, Keypair, PublicKey, VersionedTransaction } from "@solana/web3.js";
 
 const API = process.env.NOYNA_API ?? "https://54-163-21-251.sslip.io/api";
@@ -22,6 +29,9 @@ const home = (p: string) => p.replace(/^~/, process.env.HOME ?? "");
 const STATE = home(process.env.FOLLOW_STATE ?? "~/.noyna-follow.json");
 const LIVE = process.argv.includes("--live");
 const ONCE = process.argv.includes("--once");
+const ACCEPT_VENUE_RISK = process.argv.includes("--accept-venue-risk");
+const VENUE_MIN_KEYS = Number(process.env.VENUE_MIN_KEYS ?? 2);
+const VENUE_MIN_DELAY_H = Number(process.env.VENUE_MIN_DELAY_H ?? 24);
 const POLL_MS = 20_000;
 const usd = (micros: number) => `$${(micros / 1e6).toFixed(2)}`;
 
@@ -153,7 +163,54 @@ async function copyCall(p: Post, room: Room | null, now: number) {
     console.log(`      async order: ${DFLOW}/order-status?signature=${sig}`);
 }
 
+// ---- Venue guard: who can change World's program, read from mainnet ----
+const readWorld = () => readWorldControl(mainnet);
+const describeVenue = (v: VenueControl) =>
+  v.kind === "immutable"
+    ? "immutable"
+    : v.kind === "multisig"
+      ? `${v.threshold} of ${v.members} keys, ${v.timelockSecs ? `${v.timelockSecs / 3600} h delay` : "no delay"}`
+      : v.kind === "key"
+        ? "one key, no delay"
+        : `unrecognised authority ${v.authority}`;
+/** Why this control is too weak for --live; empty when it is strong enough. */
+function venueShortfall(v: VenueControl): string[] {
+  if (v.kind === "immutable") return [];
+  if (v.kind !== "multisig") return ["the upgrade authority is not a known multisig"];
+  const why: string[] = [];
+  if ((v.threshold ?? 0) < VENUE_MIN_KEYS) why.push(`fewer than ${VENUE_MIN_KEYS} keys must sign`);
+  if ((v.timelockSecs ?? 0) < VENUE_MIN_DELAY_H * 3600) why.push(`the delay is under ${VENUE_MIN_DELAY_H} h`);
+  return why;
+}
+const baseline = await readWorld();
+let paused: string[] = [];
+console.log(`venue  World program: ${describeVenue(baseline)} · last upgraded slot ${baseline.deploySlot}`);
+const short = venueShortfall(baseline);
+if (short.length) {
+  const line = `World's program can change under an open order: ${short.join("; ")}`;
+  if (LIVE && !ACCEPT_VENUE_RISK) {
+    console.error(`--live refused. ${line}. Pass --accept-venue-risk to copy anyway.`);
+    process.exit(1);
+  }
+  console.log(`venue  warning: ${line}.${LIVE ? " Accepted with --accept-venue-risk." : ""}`);
+}
+
+/** Re-reads the venue; true when this round may place orders. */
+async function venueOk(): Promise<boolean> {
+  if (paused.length) return false;
+  try {
+    paused = venueWeaker(baseline, await readWorld());
+  } catch (e) {
+    console.error(`venue  read failed: ${(e as Error).message}${LIVE ? "; nothing placed this round" : ""}`);
+    return !LIVE;
+  }
+  if (paused.length)
+    console.log(`PAUSE  venue guard: ${paused.join("; ")}. Restart to accept the new state.`);
+  return !paused.length;
+}
+
 async function round() {
+  if (!(await venueOk())) return;
   const now = Math.floor(Date.now() / 1000);
   const { rooms } = await api<{ rooms: Room[] }>("/rooms?status=open&limit=100");
   const byAddress = new Map(rooms.map((r) => [r.address, r]));

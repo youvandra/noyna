@@ -11,6 +11,7 @@ import {
   roomResult,
   stats,
   tick,
+  venueControl,
 } from "@app/core/schemas";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -114,6 +115,18 @@ export function usePaperBook(id: string, opts: { trades?: boolean; enabled?: boo
 
 export function usePaperBooks(ids: string[]) {
   return useQueries({ queries: ids.map((id) => paperQuery(id)) });
+}
+
+/** The venue guard: who can change World's program, read from mainnet by the API. */
+export function useWorldVenue(enabled = true) {
+  return useQuery({
+    queryKey: ["venue", "world"],
+    queryFn: () => get("/venue/world", z.object({ venue: venueControl })),
+    staleTime: 60_000,
+    retry: 1,
+    enabled,
+    select: (d) => d.venue,
+  });
 }
 
 export function useHouseScores() {
