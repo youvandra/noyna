@@ -80,6 +80,8 @@ function Body({ trades }: { trades: SimTrade[] }) {
     toTs: now,
   });
   const gain = r.endCents - totalCents;
+  // Below 1¢ either way nothing can be placed; say so instead of counting every call as skipped.
+  const noBudget = totalCents < 1 || perCents < 1;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-small text-ink-soft">{copy.delegate.about}</p>
@@ -109,8 +111,21 @@ function Body({ trades }: { trades: SimTrade[] }) {
           ))}
         </div>
       </fieldset>
-      <div role="status" className="rounded-card border border-line bg-paper-shade px-4 py-3">
-        {r.placed || r.skipped ? (
+      <div className="rounded-card border border-line bg-paper-shade px-4 py-3">
+        <p role="status" className="sr-only">
+          {noBudget
+            ? copy.delegate.noBudget
+            : r.placed || r.skipped
+              ? copy.delegate.summary(
+                  usdText(r.endCents * 100).replace("+", ""),
+                  usdText(r.pnlCents * 100),
+                  r.placed,
+                )
+              : copy.delegate.none}
+        </p>
+        {noBudget ? (
+          <p className="text-small text-mute-text">{copy.delegate.noBudget}</p>
+        ) : r.placed || r.skipped ? (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
             <Out label={copy.delegate.end}>
               <span className="font-mono text-title font-semibold tabular-nums">
