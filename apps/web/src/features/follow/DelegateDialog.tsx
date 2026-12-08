@@ -45,7 +45,7 @@ export function DelegateButton(props: { name: string; trades: SimTrade[] }) {
         <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3 max-sm:px-4">
           <h2 id={title} className="flex min-w-0 items-center gap-2 text-title font-semibold">
             <span className="truncate">{copy.delegate.title(props.name)}</span>
-            <span className="shrink-0 rounded-pill bg-market-tint px-2 py-0.5 text-meta font-medium text-market-text">
+            <span className="shrink-0 rounded-pill border border-line-strong bg-paper-shade px-2 py-0.5 text-meta font-medium text-ink">
               {copy.delegate.badge}
             </span>
           </h2>
