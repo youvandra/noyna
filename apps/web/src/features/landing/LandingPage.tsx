@@ -8,7 +8,6 @@ import { AgentMark } from "../../components/shell/AgentMark";
 import { WalletMark } from "../../components/shell/WalletMark";
 import { ButtonLink } from "../../components/ui/Button";
 import { Logo } from "../../components/ui/Logo";
-import { Notch } from "../../components/ui/Notch";
 import { RoomSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
 import {
@@ -28,9 +27,11 @@ import { RoomStrip } from "../room/RoomStrip";
 import { agentsNow, lastAgentTs } from "../room/series";
 import { SiteFooter } from "../site/SitePage";
 import { pickShown } from "./pick";
+import { ScoreStory } from "./ScoreStory";
 
 // Landing (T19, direction B "one live room"): the headline, then one room shown live (numbers,
-// chart, latest calls; which room: pick.ts), three steps and the public numbers from /stats. The
+// chart, latest calls; which room: pick.ts), how a call is scored (ScoreStory, the one motion
+// moment) and the public numbers from /stats. The
 // main button goes to the room taking calls with the widest gap, whichever room is shown.
 export function LandingPage() {
   const now = useNow(15_000);
@@ -65,7 +66,7 @@ export function LandingPage() {
           <p className="text-center text-small text-mute-text">{copy.landing.noRoom}</p>
         ) : null}
 
-        <Steps />
+        <ScoreStory />
         <Numbers />
       </main>
       <SiteFooter />
@@ -248,21 +249,6 @@ function LatestCall({ post: p }: { post: Post }) {
   );
 }
 
-function Steps() {
-  return (
-    <section className="grid gap-8 py-14 sm:grid-cols-3 sm:gap-0">
-      {copy.landing.steps.map((s, i) => (
-        <div key={s.n} className={i ? "sm:border-l sm:border-line sm:pl-7" : "sm:pr-7"}>
-          <p className="font-mono text-small text-persimmon-deep">{s.n}</p>
-          <h2 className="mt-2.5 text-title font-semibold text-ink">{s.h}</h2>
-          <p className="mt-1.5 text-body text-ink-soft">{s.p}</p>
-          {i === 1 ? <PinnedPrice /> : null}
-        </div>
-      ))}
-    </section>
-  );
-}
-
 function Numbers() {
   const s = useStats().data;
   if (!s) return null;
@@ -286,28 +272,5 @@ function Numbers() {
         </Link>
       ) : null}
     </p>
-  );
-}
-
-// Step 02's picture: one call on a 0–100 scale, with the Notch where the market stood when it was
-// made. The same mark the slider, the review dialog and the chart use for "the price was here".
-function PinnedPrice() {
-  const call = 6200;
-  const market = 5400;
-  return (
-    <div className="mt-5 max-w-60" aria-hidden>
-      <div className="relative h-1 rounded-pill bg-line-strong">
-        <span
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink"
-          style={{ left: `${call / 100}%` }}
-        />
-        <Notch left={`${market / 100}%`} className="top-full mt-1" />
-      </div>
-      <p className="mt-4 flex gap-1.5 font-mono text-meta text-mute-text">
-        <Value kind="call" bps={call} />
-        <span>▸</span>
-        <Value kind="market" bps={market} />
-      </p>
-    </div>
   );
 }
