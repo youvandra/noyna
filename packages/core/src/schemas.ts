@@ -39,7 +39,7 @@ export const room = z.object({
   outcomeBps: bps.nullable(),
   forecasters: z.number().int().nonnegative(),
   posts: z.number().int().nonnegative(),
-  /** World and Solflare links. */
+  /** World link. */
   tradeLinks: z.boolean(),
   /** Phoenix links, hidden where Phoenix does not offer trading. */
   perpLinks: z.boolean(),
