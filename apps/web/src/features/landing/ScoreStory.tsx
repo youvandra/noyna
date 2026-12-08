@@ -3,7 +3,7 @@ import { shortId } from "@app/core/format";
 import { ArrowRight } from "lucide-react";
 import { type MotionValue, useMotionValue, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Value } from "../../components/ui/Value";
 import { useArena } from "../../lib/api";
@@ -47,8 +47,21 @@ const STEP_AT = [0, 0.25, 0.5, 0.76];
 const STILL = 0.74;
 
 export function ScoreStory() {
-  const [still] = useState(() => !canAnimate());
-  return still ? <Still /> : <Scrubbed />;
+  const [still, setStill] = useState(() => !canAnimate());
+  const ref = useRef<HTMLElement>(null);
+  // A tab opened in the background starts still (it gets no frames). When it comes to the front
+  // with motion allowed, switch to the scrubbed story, unless the reader has already scrolled to
+  // the section: changing its height under them would move the page.
+  useEffect(() => {
+    if (!still) return;
+    const wake = () => {
+      const top = ref.current?.getBoundingClientRect().top ?? 0;
+      if (canAnimate() && top > window.innerHeight) setStill(false);
+    };
+    document.addEventListener("visibilitychange", wake);
+    return () => document.removeEventListener("visibilitychange", wake);
+  }, [still]);
+  return still ? <Still ref={ref} /> : <Scrubbed />;
 }
 
 function Scrubbed() {
@@ -85,10 +98,10 @@ function Scrubbed() {
   );
 }
 
-function Still() {
+function Still({ ref }: { ref: Ref<HTMLElement> }) {
   const p = useMotionValue(STILL);
   return (
-    <section aria-labelledby="story-title" className="py-14">
+    <section ref={ref} aria-labelledby="story-title" className="py-14">
       <Title still />
       <div className="mt-6 grid gap-8 lg:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
