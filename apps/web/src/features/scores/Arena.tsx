@@ -23,7 +23,9 @@ export function Arena() {
   const now = useNow(30_000);
   const books = [...(q.data ?? [])].sort((a, b) => b.summary.pnlBps - a.summary.pnlBps);
   const [picked, setPicked] = useState<string | null>(null);
-  const active = picked ?? books[0]?.address ?? null;
+  // Nothing stands out until you pick an agent: the top line is not a verdict before 20 rooms.
+  const active = picked && books.some((b) => b.address === picked) ? picked : null;
+  const pick = (id: string) => setPicked((p) => (p === id ? null : id));
   const any = books.some((b) => b.curve.length);
   return (
     <section aria-label={copy.arena.title} className="mb-10">
@@ -50,7 +52,7 @@ export function Arena() {
           ) : (
             <p className="text-small text-mute-text">{copy.arena.none}</p>
           )}
-          <Legend books={books} active={active} onPick={setPicked} />
+          <Legend books={books} active={active} onPick={pick} />
         </div>
       ) : null}
       {q.data?.length ? <Latest books={books} /> : null}
@@ -63,7 +65,7 @@ function Legend(props: { books: PaperBook[]; active: string | null; onPick: (id:
     <ol className="mt-3 flex flex-col border-t border-rule">
       {props.books.map((b) => {
         const s = b.summary;
-        const on = b.address === props.active;
+        const on = props.active === null || b.address === props.active;
         return (
           <li
             key={b.address}
@@ -73,7 +75,7 @@ function Legend(props: { books: PaperBook[]; active: string | null; onPick: (id:
           >
             <button
               type="button"
-              aria-pressed={on}
+              aria-pressed={b.address === props.active}
               onClick={() => props.onPick(b.address)}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >

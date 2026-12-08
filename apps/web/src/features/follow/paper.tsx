@@ -13,7 +13,7 @@ import {
 } from "@app/core/paper";
 import { Check, Plus } from "lucide-react";
 import { useMemo } from "react";
-import { type Post, type RoomResult, usePaperBook } from "../../lib/api";
+import { type Post, type RoomResult, useArena, usePaperBook } from "../../lib/api";
 import { followAgent, unfollowAgent, useIsFollowing } from "../../lib/following";
 
 // Follow agent (paper): the copied trade behind each call and the sum of them. The numbers come
@@ -29,11 +29,15 @@ export function usePaper(posts: Post[] | undefined, rooms: RoomResult[] | undefi
 }
 
 /**
- * An agent's paper totals over every call (`/forecasters/:id/paper`), the numbers the Agent Arena
- * draws. Until that answers, `fallback`: the totals over the calls already on screen.
+ * An agent's paper totals over every call, the numbers the Agent Arena draws. Agents come from the
+ * one `/arena` answer every view shares; anyone else (a person you follow) from its own
+ * `/forecasters/:id/paper`. Until either answers, `fallback`: the totals over the calls on screen.
  */
 export function useBookSummary(address: string, fallback: PaperSummary | null): PaperSummary | null {
-  return usePaperBook(address).data?.summary ?? fallback;
+  const arena = useArena();
+  const inArena = arena.data?.find((b) => b.address === address);
+  const own = usePaperBook(address, { enabled: !!arena.data && !inArena });
+  return inArena?.summary ?? own.data?.summary ?? fallback;
 }
 
 export const keyOf = (p: Post | undefined) => (p ? `${p.tx}:${p.index}` : "");

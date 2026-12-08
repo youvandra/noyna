@@ -9,7 +9,7 @@ import { DateDivider } from "../../components/shell/MessageRow";
 import { ButtonLink } from "../../components/ui/Button";
 import { RowsSkeleton } from "../../components/ui/Skeleton";
 import { Value } from "../../components/ui/Value";
-import { usePaperBooks } from "../../lib/api";
+import { useArena, usePaperBooks } from "../../lib/api";
 import { clock, nowS } from "../../lib/time";
 import { AgentLine, paperRows, type Row } from "./AgentLine";
 import { PaperCells, TradeText } from "./paper";
@@ -24,10 +24,24 @@ export function FollowingView() {
   const loaded = all.flatMap(({ followed, q }) =>
     q.data ? [{ followed, p: q.data, rows: paperRows(q.data) }] : [],
   );
-  const books = usePaperBooks(all.map(({ followed }) => followed.address));
-  // Every call when each agent's book has answered; until then the calls on screen.
-  const total: PaperSummary = books.every((b) => b.data)
-    ? sumSummaries(books.flatMap((b) => (b.data ? [b.data.summary] : [])))
+  // Agents' totals come from the shared Arena answer; people you follow from their own book.
+  const arena = useArena();
+  const byAddress = new Map((arena.data ?? []).map((b) => [b.address, b.summary]));
+  const others = arena.data
+    ? all.map(({ followed }) => followed.address).filter((a) => !byAddress.has(a))
+    : [];
+  const books = usePaperBooks(others);
+  // Every call when each book has answered; until then the calls on screen.
+  const ready = !!arena.data && books.every((b) => b.data);
+  const total: PaperSummary = ready
+    ? sumSummaries(
+        all.flatMap(({ followed }) => {
+          const s =
+            byAddress.get(followed.address) ??
+            books.find((b) => b.data?.address === followed.address)?.data?.summary;
+          return s ? [s] : [];
+        }),
+      )
     : paperSummary(loaded.flatMap((a) => a.rows.map((r) => r.trade)));
   const feed = loaded
     .flatMap((a) => a.rows)

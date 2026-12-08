@@ -1,3 +1,4 @@
+import { copy } from "@app/core/copy";
 import { agentPath } from "@app/core/marks";
 import { type CurvePoint, usdText } from "@app/core/paper";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -6,7 +7,9 @@ import { clock } from "../../lib/time";
 // Paper P&L lines (Agent Arena, agent factsheet). Each line steps when a room resolves, from $0
 // at the first settlement to now. Agents are told apart by their mark and name at the line's end,
 // with the chosen one in Ink and the rest muted, so the chart reads in one colour. Hover reads the
-// values at that moment into the end labels.
+// values at that moment into the end labels. On a phone there is no room for end labels: a row
+// above the chart names every line with its value, and touching or dragging across the chart
+// moves that moment.
 
 export type PnlSeries = { id: string; name: string; curve: CurvePoint[] };
 
@@ -45,7 +48,7 @@ export function PnlChart(props: {
   }, []);
 
   const narrow = width < 520;
-  const pad = { ...PAD, right: narrow ? 12 : PAD.right, left: narrow ? 56 : PAD.left };
+  const pad = { ...PAD, right: narrow ? 12 : PAD.right, left: narrow ? 64 : PAD.left };
 
   const frame = useMemo(() => {
     const pts = props.series.flatMap((s) => s.curve);
@@ -90,7 +93,8 @@ export function PnlChart(props: {
   const ticksY = [frame.hi - (frame.hi - frame.lo) * 0.04, 0, frame.lo + (frame.hi - frame.lo) * 0.04]
     .filter((v, i) => i === 1 || Math.abs(y(v) - y(0)) > 18)
     .map((v) => (Math.abs(v) < 1 ? 0 : Math.round(v / 100) * 100));
-  const ticksX = [0.02, 0.5, 0.98].map((f) => frame.t0 + (frame.t1 - frame.t0) * f);
+  // Two time labels on a phone; three collide there.
+  const ticksX = (narrow ? [0.02, 0.98] : [0.02, 0.5, 0.98]).map((f) => frame.t0 + (frame.t1 - frame.t0) * f);
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -103,8 +107,46 @@ export function PnlChart(props: {
     a.id === props.active ? 1 : b.id === props.active ? -1 : 0,
   );
 
+  const readout = [...labels].sort((a, b) => b.v - a.v);
   return (
     <div ref={box} className="relative w-full">
+      {narrow ? (
+        <div className="mb-2 flex flex-col gap-1">
+          <p className="font-mono text-meta text-mute-text">
+            {hover === null ? copy.arena.now : clock(Math.round(hover), props.now)}
+          </p>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {readout.map(({ s, v }) => {
+              const on = props.active === null || s.id === props.active;
+              return (
+                <li
+                  key={s.id}
+                  className={`flex items-center gap-1 text-meta ${on ? "text-ink" : "text-mute-text"}`}
+                >
+                  <svg width={11} height={11} viewBox="0 0 24 24" aria-hidden>
+                    <path
+                      d={agentPath(s.name)}
+                      fill="none"
+                      className="stroke-current"
+                      strokeWidth={2.6}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className={s.id === props.active ? "font-semibold" : ""}>{s.name}</span>
+                  <span
+                    className={`font-mono tabular-nums ${
+                      v > 0 ? "text-yes-text" : v < 0 ? "text-persimmon-deep" : "text-mute-text"
+                    }`}
+                  >
+                    {v === 0 ? "$0" : usdText(v)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       <svg
         width={width}
         height={h}
@@ -112,6 +154,7 @@ export function PnlChart(props: {
         role="img"
         aria-label={props.label}
         onPointerMove={onMove}
+        onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
         className="block touch-pan-y select-none"
       >
@@ -140,7 +183,7 @@ export function PnlChart(props: {
             key={t}
             x={x(t)}
             y={h - 6}
-            textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
+            textAnchor={i === 0 ? "start" : i === ticksX.length - 1 ? "end" : "middle"}
             className="fill-mute-text font-mono text-meta"
           >
             {clock(Math.round(t), props.now)}
@@ -203,8 +246,11 @@ export function PnlChart(props: {
               );
             })}
       </svg>
-      {hover !== null ? (
-        <p className="pointer-events-none absolute top-0 left-14 font-mono text-meta text-mute-text">
+      {hover !== null && !narrow ? (
+        <p
+          className="pointer-events-none absolute top-0 font-mono text-meta text-mute-text"
+          style={{ left: pad.left + 6 }}
+        >
           {clock(Math.round(hover), props.now)}
         </p>
       ) : null}

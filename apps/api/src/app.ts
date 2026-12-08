@@ -315,7 +315,7 @@ export function createApp({
   app.get("/forecasters/:id/paper", async (c) => {
     const id = address.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ error: "Not found." }, 404);
-    const [book] = await q.paperBooks(db, [id.data]);
+    const [book] = await q.paperBooks(db, [id.data], c.req.query("trades") === "1");
     if (!book) return c.json({ error: "Not found." }, 404);
     return c.json({ book: schemas.paperBook.parse(book) });
   });

@@ -15,7 +15,7 @@ import { pnlColor } from "./paper";
 // rooms beat the price, how far it is from a label, and "if you had put $X on each call".
 // Paper over past calls, said under the numbers.
 export function Factsheet(props: { f: ForecasterStats; fallback: ReactNode }) {
-  const q = usePaperBook(props.f.address);
+  const q = usePaperBook(props.f.address, { trades: true });
   const now = useNow(30_000);
   const b = q.data;
   if (!b) return <>{props.fallback}</>;
@@ -59,7 +59,7 @@ export function Factsheet(props: { f: ForecasterStats; fallback: ReactNode }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-meta text-mute-text">{copy.follow.how}</p>
         {b.kind === "house" || b.agent ? (
-          <DelegateButton name={b.name ?? shortId(b.address)} trades={b.trades} />
+          <DelegateButton name={b.name ?? shortId(b.address)} trades={b.trades ?? []} />
         ) : null}
       </div>
     </div>
